@@ -3,6 +3,10 @@ package com.tslauncher;
 import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.RenderEffect;
+import android.graphics.Shader;
+import android.os.Build;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.content.ActivityNotFoundException;
@@ -20,6 +24,7 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
 import android.widget.EditText;
 import android.text.TextWatcher;
@@ -67,6 +72,8 @@ public class MainActivity extends Activity {
     private Prefs prefs;
     private Theme theme;
     private FrameLayout rootFrame;
+    private FrameLayout glassPanel;
+    private Bitmap glassSnapshot;
     private FrameLayout menuOverlay;
     /** Package being moved with the D-pad, or null when not in move mode. */
     private String movingPkg;
@@ -292,17 +299,23 @@ public class MainActivity extends Activity {
         TextView title = Ui.text(this, "Ts launcher", 22, theme.text, true);
         row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        // One shared frosted panel behind the three shortcut icons.
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.HORIZONTAL);
-        panel.setGravity(Gravity.CENTER_VERTICAL);
+        // Glass panel: a blurred snapshot of the actual wallpaper, with icons above it.
+        FrameLayout panel = new FrameLayout(this);
+        glassPanel = panel;
         int pp = Ui.dp(this, 6);
         panel.setPadding(pp, pp, pp, pp);
         panel.setBackground(frostedPanel());
-        panel.addView(quickTile(R.drawable.ic_wifi, "Wi-Fi", () -> openSettings(Settings.ACTION_WIFI_SETTINGS)));
-        panel.addView(quickTile(R.drawable.ic_bluetooth, "Bluetooth", () -> openSettings(Settings.ACTION_BLUETOOTH_SETTINGS)));
-        panel.addView(quickTile(R.drawable.ic_settings, Lang.t(this, "Настройки"), () -> startActivity(new Intent(this, SettingsActivity.class))));
+        panel.setClipToOutline(true);
+        panel.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
+        LinearLayout icons = new LinearLayout(this);
+        icons.setOrientation(LinearLayout.HORIZONTAL);
+        icons.setGravity(Gravity.CENTER_VERTICAL);
+        icons.addView(quickTile(R.drawable.ic_wifi, "Wi-Fi", () -> openSettings(Settings.ACTION_WIFI_SETTINGS)));
+        icons.addView(quickTile(R.drawable.ic_bluetooth, "Bluetooth", () -> openSettings(Settings.ACTION_BLUETOOTH_SETTINGS)));
+        icons.addView(quickTile(R.drawable.ic_settings, Lang.t(this, "Настройки"), () -> startActivity(new Intent(this, SettingsActivity.class))));
+        panel.addView(icons, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         row.addView(panel, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        panel.post(() -> refreshGlassPanel(panel));
         return row;
     }
 
@@ -325,9 +338,47 @@ public class MainActivity extends Activity {
 
     /** Light frosted-glass panel behind the header icons: translucent theme colour with a light edge. */
     private GradientDrawable frostedPanel() {
-        GradientDrawable g = Ui.box(this, (0x8C << 24) | (theme.card & 0xFFFFFF), 18);
+        GradientDrawable g = Ui.box(this, (0x55 << 24) | (theme.card & 0xFFFFFF), 18);
         g.setStroke(Ui.dp(this, 1), 0x44FFFFFF);
         return g;
+    }
+
+    /** Captures only the wallpaper and blurs it behind the glass panel (Android 12+). */
+    private void refreshGlassPanel(FrameLayout panel) {
+        if (panel == null || rootFrame == null || Build.VERSION.SDK_INT < 31
+                || rootFrame.getWidth() <= 0 || rootFrame.getHeight() <= 0
+                || panel.getWidth() <= 0 || panel.getHeight() <= 0) return;
+        int rw = rootFrame.getWidth();
+        int rh = rootFrame.getHeight();
+        Bitmap snapshot = Bitmap.createBitmap(rw, rh, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(snapshot);
+        android.graphics.drawable.Drawable background = rootFrame.getBackground();
+        if (background != null) {
+            background.setBounds(0, 0, rw, rh);
+            background.draw(canvas);
+        }
+        ImageView blur = null;
+        if (panel.getChildCount() > 0 && panel.getChildAt(0) instanceof ImageView) {
+            blur = (ImageView) panel.getChildAt(0);
+        }
+        if (blur == null) {
+            blur = new ImageView(this);
+            blur.setScaleType(ImageView.ScaleType.FIT_XY);
+            panel.addView(blur, 0, new FrameLayout.LayoutParams(rw, rh));
+        }
+        blur.setImageBitmap(snapshot);
+        blur.setRenderEffect(RenderEffect.createBlurEffect(
+                Ui.dp(this, 22), Ui.dp(this, 22), Shader.TileMode.CLAMP));
+        int[] panelPos = new int[2];
+        int[] rootPos = new int[2];
+        panel.getLocationOnScreen(panelPos);
+        rootFrame.getLocationOnScreen(rootPos);
+        blur.setTranslationX(-(panelPos[0] - rootPos[0]));
+        blur.setTranslationY(-(panelPos[1] - rootPos[1]));
+        if (glassSnapshot != null && glassSnapshot != snapshot && !glassSnapshot.isRecycled()) {
+            glassSnapshot.recycle();
+        }
+        glassSnapshot = snapshot;
     }
 
     private ImageView iconView(int iconRes, int tint, int sizeDp) {
@@ -569,7 +620,7 @@ public class MainActivity extends Activity {
             bg.execute(() -> {
                 final Bitmap bitmap = loadBitmap(uri);
                 if (bitmap != null) {
-                    ui.post(() -> rootFrame.setBackground(new BitmapDrawable(getResources(), bitmap)));
+                    ui.post(() -> { rootFrame.setBackground(new BitmapDrawable(getResources(), bitmap)); if (glassPanel != null) glassPanel.post(() -> refreshGlassPanel(glassPanel)); });
                 }
             });
             rootFrame.setBackground(theme.backdrop());
