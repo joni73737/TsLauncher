@@ -44,6 +44,41 @@ final class WeatherClient {
         return c;
     }
 
+    /** One day of the daily forecast. rain is the max chance of precipitation in %, or -1 if unknown. */
+    static final class Day {
+        String date;
+        int code;
+        double tmax;
+        double tmin;
+        int rain;
+    }
+
+    /** Ten-day daily forecast (no hourly data). */
+    static List<Day> fetchDaily(double lat, double lon) throws Exception {
+        String url = String.format(Locale.US,
+                "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
+                        + "&daily=weather_code,temperature_2m_max,temperature_2m_min,"
+                        + "precipitation_probability_max&forecast_days=10&timezone=auto",
+                lat, lon);
+        JSONObject daily = new JSONObject(get(url)).getJSONObject("daily");
+        JSONArray time = daily.getJSONArray("time");
+        JSONArray codes = daily.getJSONArray("weather_code");
+        JSONArray maxs = daily.getJSONArray("temperature_2m_max");
+        JSONArray mins = daily.getJSONArray("temperature_2m_min");
+        JSONArray rains = daily.optJSONArray("precipitation_probability_max");
+        List<Day> out = new ArrayList<>();
+        for (int i = 0; i < time.length(); i++) {
+            Day d = new Day();
+            d.date = time.getString(i);
+            d.code = codes.getInt(i);
+            d.tmax = maxs.getDouble(i);
+            d.tmin = mins.getDouble(i);
+            d.rain = (rains == null || rains.isNull(i)) ? -1 : rains.getInt(i);
+            out.add(d);
+        }
+        return out;
+    }
+
     static List<City> search(String query) throws Exception {
         String url = "https://geocoding-api.open-meteo.com/v1/search?name="
                 + URLEncoder.encode(query, "UTF-8")

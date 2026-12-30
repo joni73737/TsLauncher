@@ -385,8 +385,25 @@ public class MainActivity extends Activity {
         card.addView(weatherDesc);
         card.addView(weatherDetails);
         Ui.makeFocusable(card, this, () -> theme.surface(this, 24), theme.accent);
-        card.setOnClickListener(v -> cycleCity());
+        card.setOnClickListener(v -> openForecast());
+        card.setOnLongClickListener(v -> {
+            cycleCity();
+            return true;
+        });
         return card;
+    }
+
+    private void openForecast() {
+        List<City> cities = prefs.getCities();
+        int index = prefs.getCurrentCityIndex();
+        if (index < 0 || index >= cities.size()) {
+            index = 0;
+        }
+        City city = cities.get(index);
+        startActivity(new Intent(this, WeatherActivity.class)
+                .putExtra("name", city.name)
+                .putExtra("lat", city.lat)
+                .putExtra("lon", city.lon));
     }
 
     private View buildCleanerCard() {
