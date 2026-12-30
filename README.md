@@ -37,3 +37,16 @@
 ## Минимальная версия Android
 
 Android 12 (API 31). Приложение не использует Google-сервисы, поэтому работает и без Google Play.
+
+
+## TsLauncher 1.1.0 enhancements
+
+- Modern featured hero panel on the home screen.
+- Recently launched apps (up to 8, showing 5).
+- Live app search and simple app category filters.
+- D-pad inactivity screensaver after 2 minutes; any remote key dismisses it.
+- Export settings backup to a user-selected JSON file.
+- Default weather city set to Dushanbe for fresh installs.
+- Keeps the Android framework-only implementation and Android 12+ compatibility (tested target: Android 13).
+
+Note: the backup currently exports settings; automatic restore/import is not included yet. The screensaver is a lightweight built-in gradient screen, not a downloaded 4K video.

@@ -1,0 +1,29 @@
+package com.tslauncher;
+
+import android.content.Context;
+import java.util.HashMap;
+import java.util.Map;
+
+/** Small runtime language dictionary; language choice is persisted in launcher preferences. */
+final class Lang {
+    private static final Map<String,String> EN = new HashMap<>();
+    static {
+        String[][] pairs = {
+            {"Настройки Ts launcher","TsLauncher Settings"},{"Тема","Theme"},{"Тёмная","Dark"},{"Светлая","Light"},{"Прозрачная","Transparent"},{"Стекло","Glass"},{"Градиент","Gradient"},{"Цветная","Colorful"},
+            {"Города погоды","Weather cities"},{"OK — сделать город текущим, долгое нажатие — удалить","OK — set as current city, long-press — delete"},{"Добавить город","Add city"},{"Название города, например Душанбе","City name, e.g. Dushanbe"},{"Найти","Search"},
+            {"Виджеты на главном экране","Home screen widgets"},{"Часы","Clock"},{"Погода","Weather"},{"Очистка и ускорение","Cleanup and performance"},{"Сетка приложений","App grid"},{"4 в ряд","4 per row"},{"5 в ряд","5 per row"},{"6 в ряд","6 per row"},
+            {"Обои","Wallpaper"},{"Из темы","Theme default"},{"Градиент 1","Gradient 1"},{"Градиент 2","Gradient 2"},{"Градиент 3","Gradient 3"},{"Своё изображение","Custom image"},{"Дополнительно","More"},{"Экспортировать резервную копию настроек","Export settings backup"},{"Резервная копия сохраняет тему, обои, города, избранное и порядок приложений.","Backup includes theme, wallpaper, cities, favorites and app order."},{"Скрытые приложения","Hidden apps"},{"Вернуть: ","Restore: "},{"Закрыть","Close"},
+            {"Недавно открывали","Recently opened"},{"Поиск приложений","Search apps"},{"Все","All"},{"Видео","Video"},{"Музыка","Music"},{"Игры","Games"},{"Другое","Other"},{"Избранное","Favorites"},{"Все приложения","All apps"},
+            {"Добро пожаловать домой","Welcome home"},{"Избранное, развлечения и приложения — всё в одном месте","Favorites, entertainment and apps — all in one place"},{"Здесь появятся недавно запущенные приложения","Recently launched apps will appear here"},{"Настройки","Settings"},
+            {"Загрузка…","Loading…"},{"Очистить","Clean"},{"Очищаю…","Cleaning…"},{"Нет связи с сервером погоды","Weather server unavailable"},{"Обновляю…","Updating…"},{"Открыть","Open"},{"Убрать из избранного","Remove from favorites"},{"В избранное","Add to favorites"},{"Переместить","Move"},{"Скрыть","Hide"},{"Информация о приложении","App info"},{"Удалить","Uninstall"},{"Отмена","Cancel"},
+            {"Стрелками переместите приложение, OK — готово","Use arrows to move the app, press OK when done"},{"Это приложение нельзя открыть","This app can't be opened"},{"Убрано из избранного","Removed from favorites"},{"Добавлено в избранное","Added to favorites"},{"Скрыто. Вернуть можно в настройках","Hidden. Restore it in Settings"},{"Системное приложение нельзя удалить","System apps can't be uninstalled"},{"Этот раздел недоступен на вашей приставке","This section isn't available on this TV box"},
+            {"Язык / Language","Language / Язык"},{"Влажность %d%%  ·  Ветер %.0f км/ч  ·  Давление %.0f гПа","Humidity %d%%  ·  Wind %.0f km/h  ·  Pressure %.0f hPa"},{"%d%% занято\nСвободно ","%d%% used\nFree "},{"Обновляю…","Updating…"},{"Загрузка…","Loading…"},{"Русский","Russian"},{"English","English"},{"Язык изменён","Language changed"}
+        };
+        for (String[] p : pairs) EN.put(p[0], p[1]);
+    }
+    static String t(Context c, String value) {
+        String language = new Prefs(c).getLanguage();
+        return "en".equals(language) ? EN.getOrDefault(value, value) : value;
+    }
+    private Lang() {}
+}

@@ -21,6 +21,9 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.EditText;
+import android.text.TextWatcher;
+import android.text.Editable;
 import android.widget.GridLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
@@ -79,6 +82,11 @@ public class MainActivity extends Activity {
     private View cleanerRest;
     private LinearLayout favRow;
     private GridLayout appGrid;
+    private LinearLayout recentRow;
+    private String activeCategory = "Все";
+    private String searchQuery = "";
+    private View screensaver;
+    private final Runnable saverTick = () -> showScreensaver();
 
     private final Runnable clockTick = new Runnable() {
         @Override
@@ -120,6 +128,7 @@ public class MainActivity extends Activity {
         super.onPause();
         ui.removeCallbacks(clockTick);
         ui.removeCallbacks(weatherTick);
+        ui.removeCallbacks(saverTick);
     }
 
     @Override
@@ -144,6 +153,8 @@ public class MainActivity extends Activity {
             return super.dispatchKeyEvent(event);
         }
         int key = event.getKeyCode();
+        resetScreensaverTimer();
+        if (screensaver != null) { hideScreensaver(); return true; }
         if (menuOverlay != null) {
             if (key == KeyEvent.KEYCODE_BACK) {
                 hideMenu();
@@ -227,9 +238,31 @@ public class MainActivity extends Activity {
         column.setPadding(pad, pad, pad, pad);
 
         column.addView(buildHeader());
+        column.addView(buildHero());
         column.addView(buildWidgets());
+        column.addView(Ui.heading(this, Lang.t(this, "Недавно открывали"), theme.textSecondary));
+        recentRow = new LinearLayout(this); recentRow.setOrientation(LinearLayout.HORIZONTAL);
+        column.addView(recentRow);
+        EditText search = new EditText(this);
+        search.setSingleLine(true); search.setHint(Lang.t(this, "Поиск приложений"));
+        search.setTextColor(theme.text); search.setHintTextColor(theme.textSecondary);
+        search.setBackground(theme.surface(this, 16));
+        search.setPadding(Ui.dp(this, 16), Ui.dp(this, 10), Ui.dp(this, 16), Ui.dp(this, 10));
+        search.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s,int st,int c,int a) {}
+            public void onTextChanged(CharSequence s,int st,int before,int count) { searchQuery=s.toString().trim().toLowerCase(Locale.ROOT); fillApps(); }
+            public void afterTextChanged(Editable e) {}
+        });
+        column.addView(search, new LinearLayout.LayoutParams(Ui.dp(this, 520), Ui.dp(this, 54)));
+        LinearLayout categories = new LinearLayout(this); categories.setOrientation(LinearLayout.HORIZONTAL);
+        for (String c : new String[]{"Все", "Видео", "Музыка", "Игры", "Другое"}) {
+            TextView chip = Ui.text(this, Lang.t(this, c), 15, theme.text, true); int cp=Ui.dp(this,12);
+            chip.setPadding(cp,cp,cp,cp); chip.setFocusable(true); chip.setBackground(theme.surface(this,18));
+            chip.setOnClickListener(v -> { activeCategory=c; fillApps(); }); categories.addView(chip);
+        }
+        column.addView(categories);
 
-        column.addView(Ui.heading(this, "Избранное", theme.textSecondary));
+        column.addView(Ui.heading(this, Lang.t(this, "Избранное"), theme.textSecondary));
         favRow = new LinearLayout(this);
         favRow.setOrientation(LinearLayout.HORIZONTAL);
         HorizontalScrollView favScroll = new HorizontalScrollView(this);
@@ -237,7 +270,7 @@ public class MainActivity extends Activity {
         favScroll.addView(favRow);
         column.addView(favScroll);
 
-        column.addView(Ui.heading(this, "Все приложения", theme.textSecondary));
+        column.addView(Ui.heading(this, Lang.t(this, "Все приложения"), theme.textSecondary));
         appGrid = new GridLayout(this);
         appGrid.setColumnCount(prefs.getGrid());
         column.addView(appGrid);
@@ -249,9 +282,38 @@ public class MainActivity extends Activity {
         setContentView(rootFrame);
 
         fillFavorites();
+        fillRecent();
         fillApps();
+        resetScreensaverTimer();
         updateClock();
     }
+
+    private View buildHero() {
+        LinearLayout hero = new LinearLayout(this); hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setGravity(Gravity.CENTER_VERTICAL); int p=Ui.dp(this,28); hero.setPadding(p,p,p,p);
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xEE17243D,0xDD344E72,0xCC5B3C75}); bg.setCornerRadius(Ui.dp(this,28)); hero.setBackground(bg);
+        hero.addView(Ui.text(this, "TS  ·  YOUR TV, YOUR WAY", 13, 0xFFB8C9E5, true));
+        hero.addView(Ui.text(this, Lang.t(this, "Добро пожаловать домой"), 30, 0xFFFFFFFF, true));
+        hero.addView(Ui.text(this, Lang.t(this, "Избранное, развлечения и приложения — всё в одном месте"), 16, 0xFFE0E8F5, false));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,Ui.dp(this,150));
+        lp.setMargins(0,Ui.dp(this,18),0,Ui.dp(this,10)); hero.setLayoutParams(lp); return hero;
+    }
+
+    private void fillRecent() {
+        if (recentRow == null) return; recentRow.removeAllViews(); int n=0;
+        for (String pkg : prefs.getRecent()) { AppInfo a=findApp(pkg); if(a!=null){ recentRow.addView(createTile(a),tileParams()); if(++n==5)break; } }
+        if(n==0) recentRow.addView(Ui.text(this,Lang.t(this, "Здесь появятся недавно запущенные приложения"),14,theme.textSecondary,false));
+    }
+
+    private void resetScreensaverTimer() { ui.removeCallbacks(saverTick); if (screensaver!=null) return; ui.postDelayed(saverTick, 120000L); }
+    private void showScreensaver() {
+        if (isFinishing() || rootFrame==null || screensaver!=null) return;
+        TextView view=Ui.text(this,"TS",54,0xFFFFFFFF,true); view.setGravity(Gravity.CENTER);
+        view.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xFF071426,0xFF173D5A,0xFF513A70}));
+        screensaver=view; rootFrame.addView(view,new FrameLayout.LayoutParams(-1,-1));
+    }
+    private void hideScreensaver() { if(screensaver!=null){rootFrame.removeView(screensaver);screensaver=null;} resetScreensaverTimer(); }
 
     /** Title on the left; Wi-Fi, Bluetooth and Settings shortcuts in the top-right corner. */
     private View buildHeader() {
@@ -264,7 +326,7 @@ public class MainActivity extends Activity {
 
         row.addView(quickTile(R.drawable.ic_wifi, "Wi-Fi", () -> openSettings(Settings.ACTION_WIFI_SETTINGS)));
         row.addView(quickTile(R.drawable.ic_bluetooth, "Bluetooth", () -> openSettings(Settings.ACTION_BLUETOOTH_SETTINGS)));
-        row.addView(quickTile(R.drawable.ic_settings, "Настройки", () -> startActivity(new Intent(this, SettingsActivity.class))));
+        row.addView(quickTile(R.drawable.ic_settings, Lang.t(this, "Настройки"), () -> startActivity(new Intent(this, SettingsActivity.class))));
         return row;
     }
 
@@ -337,7 +399,7 @@ public class MainActivity extends Activity {
 
     private View buildWeatherCard() {
         LinearLayout card = newCard();
-        weatherCity = Ui.text(this, "Загрузка…", 16, theme.textSecondary, false);
+        weatherCity = Ui.text(this, Lang.t(this, "Загрузка…"), 16, theme.textSecondary, false);
         weatherTemp = Ui.text(this, "--°", 52, theme.text, true);
         weatherDesc = Ui.text(this, "", 18, theme.text, false);
         weatherDetails = Ui.text(this, "", 13, theme.textSecondary, false);
@@ -362,7 +424,7 @@ public class MainActivity extends Activity {
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.addView(iconView(R.drawable.ic_cleaner, theme.textSecondary, 20));
-        TextView title = Ui.text(this, "Очистка и ускорение", 16, theme.textSecondary, false);
+        TextView title = Ui.text(this, Lang.t(this, "Очистка и ускорение"), 16, theme.textSecondary, false);
         title.setPadding(Ui.dp(this, 8), 0, 0, 0);
         head.addView(title);
         card.addView(head);
@@ -383,7 +445,7 @@ public class MainActivity extends Activity {
         barLp.setMargins(0, Ui.dp(this, 12), 0, Ui.dp(this, 12));
         card.addView(bar, barLp);
 
-        TextView button = Ui.text(this, "Очистить", 18, 0xFFFFFFFF, true);
+        TextView button = Ui.text(this, Lang.t(this, "Очистить"), 18, 0xFFFFFFFF, true);
         button.setGravity(Gravity.CENTER);
         int bp = Ui.dp(this, 12);
         button.setPadding(bp * 2, bp, bp * 2, bp);
@@ -443,13 +505,13 @@ public class MainActivity extends Activity {
         }
         final City city = cities.get(index);
         weatherCity.setText(city.name);
-        weatherDesc.setText("Обновляю…");
+        weatherDesc.setText(Lang.t(this, "Обновляю…"));
         bg.execute(() -> {
             try {
                 WeatherClient.Current w = WeatherClient.fetchCurrent(city.lat, city.lon);
                 ui.post(() -> showWeather(w));
             } catch (Exception e) {
-                ui.post(() -> weatherDesc.setText("Нет связи с сервером погоды"));
+                ui.post(() -> weatherDesc.setText(Lang.t(this, "Нет связи с сервером погоды")));
             }
         });
     }
@@ -458,7 +520,7 @@ public class MainActivity extends Activity {
         weatherTemp.setText(Math.round(w.temp) + "°");
         weatherDesc.setText(WeatherClient.describe(w.code));
         weatherDetails.setText(String.format(Locale.US,
-                "Влажность %d%%  ·  Ветер %.0f км/ч  ·  Давление %.0f гПа",
+                Lang.t(this, "Влажность %d%%  ·  Ветер %.0f км/ч  ·  Давление %.0f гПа"),
                 w.humidity, w.wind, w.pressure));
     }
 
@@ -534,6 +596,8 @@ public class MainActivity extends Activity {
     private void fillApps() {
         appGrid.removeAllViews();
         for (AppInfo app : visibleApps()) {
+            if (!searchQuery.isEmpty() && !app.label.toLowerCase(Locale.ROOT).contains(searchQuery)) continue;
+            if (!categoryMatches(app)) continue;
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
             lp.width = cellWidth();
             lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
@@ -545,6 +609,15 @@ public class MainActivity extends Activity {
             }
             appGrid.addView(tile, lp);
         }
+    }
+
+    private boolean categoryMatches(AppInfo a) {
+        if ("Все".equals(activeCategory)) return true;
+        String x=a.label.toLowerCase(Locale.ROOT);
+        if ("Видео".equals(activeCategory)) return x.matches(".*(youtube|netflix|video|plex|iptv|кино|тв|twitch|ivi|кинопоиск).* ".trim());
+        if ("Музыка".equals(activeCategory)) return x.matches(".*(music|spotify|музык|radio).* ".trim());
+        if ("Игры".equals(activeCategory)) return x.matches(".*(game|игр).* ".trim());
+        return !x.matches(".*(youtube|netflix|video|plex|iptv|кино|тв|twitch|ivi|кинопоиск|music|spotify|музык|radio|game|игр).* ".trim());
     }
 
     /** Apps that are not hidden, in the order the user chose. */
@@ -622,14 +695,14 @@ public class MainActivity extends Activity {
 
         panel.addView(Ui.text(this, app.label, 20, theme.text, true));
         boolean isFavorite = prefs.getFavorites().contains(app.pkg);
-        View first = addMenuOption(panel, R.drawable.ic_play, "Открыть", () -> launch(app.pkg));
+        View first = addMenuOption(panel, R.drawable.ic_play, Lang.t(this, "Открыть"), () -> launch(app.pkg));
         addMenuOption(panel, isFavorite ? R.drawable.ic_star : R.drawable.ic_star_outline,
                 isFavorite ? "Убрать из избранного" : "В избранное", () -> toggleFavorite(app.pkg));
-        addMenuOption(panel, R.drawable.ic_move, "Переместить", () -> startMove(app.pkg));
-        addMenuOption(panel, R.drawable.ic_hide, "Скрыть", () -> hideApp(app.pkg));
-        addMenuOption(panel, R.drawable.ic_info, "Информация о приложении", () -> openAppInfo(app.pkg));
-        addMenuOption(panel, R.drawable.ic_delete, "Удалить", () -> uninstall(app.pkg));
-        addMenuOption(panel, 0, "Отмена", null);
+        addMenuOption(panel, R.drawable.ic_move, Lang.t(this, "Переместить"), () -> startMove(app.pkg));
+        addMenuOption(panel, R.drawable.ic_hide, Lang.t(this, "Скрыть"), () -> hideApp(app.pkg));
+        addMenuOption(panel, R.drawable.ic_info, Lang.t(this, "Информация о приложении"), () -> openAppInfo(app.pkg));
+        addMenuOption(panel, R.drawable.ic_delete, Lang.t(this, "Удалить"), () -> uninstall(app.pkg));
+        addMenuOption(panel, 0, Lang.t(this, "Отмена"), null);
 
         FrameLayout overlay = new FrameLayout(this);
         overlay.setBackgroundColor(0xB3000000);
@@ -689,7 +762,7 @@ public class MainActivity extends Activity {
         movingPkg = pkg;
         fillApps();
         focusAppTile(indexOf(visibleApps(), pkg));
-        toast("Стрелками переместите приложение, OK — готово");
+        toast(Lang.t(this, "Стрелками переместите приложение, OK — готово"));
     }
 
     private void endMove() {
@@ -735,19 +808,20 @@ public class MainActivity extends Activity {
             intent = pm.getLaunchIntentForPackage(pkg);
         }
         if (intent == null) {
-            toast("Это приложение нельзя открыть");
+            toast(Lang.t(this, "Это приложение нельзя открыть"));
             return;
         }
+        prefs.addRecent(pkg);
         startActivity(intent);
     }
 
     private void toggleFavorite(String pkg) {
         List<String> favs = new ArrayList<>(prefs.getFavorites());
         if (favs.remove(pkg)) {
-            toast("Убрано из избранного");
+            toast(Lang.t(this, "Убрано из избранного"));
         } else {
             favs.add(pkg);
-            toast("Добавлено в избранное");
+            toast(Lang.t(this, "Добавлено в избранное"));
         }
         prefs.saveFavorites(favs);
         fillFavorites();
@@ -761,7 +835,7 @@ public class MainActivity extends Activity {
         prefs.saveHidden(hidden);
         fillApps();
         fillFavorites();
-        toast("Скрыто. Вернуть можно в настройках");
+        toast(Lang.t(this, "Скрыто. Вернуть можно в настройках"));
     }
 
     private void openAppInfo(String pkg) {
@@ -773,7 +847,7 @@ public class MainActivity extends Activity {
         try {
             ApplicationInfo info = getPackageManager().getApplicationInfo(pkg, 0);
             if ((info.flags & ApplicationInfo.FLAG_SYSTEM) != 0) {
-                toast("Системное приложение нельзя удалить");
+                toast(Lang.t(this, "Системное приложение нельзя удалить"));
                 return;
             }
         } catch (PackageManager.NameNotFoundException e) {
@@ -788,9 +862,10 @@ public class MainActivity extends Activity {
 
     private void startSafely(Intent intent) {
         try {
-            startActivity(intent);
+            prefs.addRecent(pkg);
+        startActivity(intent);
         } catch (ActivityNotFoundException e) {
-            toast("Этот раздел недоступен на вашей приставке");
+            toast(Lang.t(this, "Этот раздел недоступен на вашей приставке"));
         }
     }
 

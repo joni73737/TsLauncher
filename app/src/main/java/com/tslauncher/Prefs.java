@@ -23,12 +23,17 @@ final class Prefs {
     private static final String KEY_WALLPAPER = "wallpaper";
     private static final String KEY_WALLPAPER_URI = "wallpaper_uri";
     private static final String KEY_HIDDEN_WIDGETS = "hidden_widgets";
+    private static final String KEY_RECENT = "recent_apps";
+    private static final String KEY_LANGUAGE = "language";
 
     private final SharedPreferences sp;
 
     Prefs(Context context) {
         sp = context.getSharedPreferences(FILE, Context.MODE_PRIVATE);
     }
+
+    String getLanguage() { return sp.getString(KEY_LANGUAGE, "ru"); }
+    void setLanguage(String language) { sp.edit().putString(KEY_LANGUAGE, "en".equals(language) ? "en" : "ru").apply(); }
 
     String getTheme() {
         return sp.getString(KEY_THEME, Theme.DARK);
@@ -50,7 +55,7 @@ final class Prefs {
             list.clear();
         }
         if (list.isEmpty()) {
-            list.add(new City("Москва", 55.7558, 37.6173));
+            list.add(new City("Душанбе", 38.5598, 68.7870));
         }
         return list;
     }
@@ -147,6 +152,29 @@ final class Prefs {
 
     private List<String> getHiddenWidgets() {
         return splitList(sp.getString(KEY_HIDDEN_WIDGETS, ""));
+    }
+
+
+    List<String> getRecent() { return splitList(sp.getString(KEY_RECENT, "")); }
+
+    void addRecent(String pkg) {
+        List<String> list = new ArrayList<>(getRecent());
+        list.remove(pkg);
+        list.add(0, pkg);
+        while (list.size() > 8) list.remove(list.size() - 1);
+        sp.edit().putString(KEY_RECENT, String.join(",", list)).apply();
+    }
+
+    String exportJson() {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("theme", getTheme()); o.put("cities", new JSONArray(sp.getString(KEY_CITIES, "[]")));
+            o.put("current_city", getCurrentCityIndex()); o.put("favorites", String.join(",", getFavorites()));
+            o.put("hidden", String.join(",", getHidden())); o.put("order", String.join(",", getOrder()));
+            o.put("grid", getGrid()); o.put("wallpaper", getWallpaper()); o.put("language", getLanguage());
+            o.put("wallpaper_uri", getWallpaperUri());
+            return o.toString(2);
+        } catch (JSONException e) { return "{}"; }
     }
 
     private static List<String> splitList(String raw) {

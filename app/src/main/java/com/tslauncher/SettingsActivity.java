@@ -5,6 +5,10 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.content.pm.PackageManager;
+import android.app.Activity;
+import android.net.Uri;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -33,6 +37,7 @@ public class SettingsActivity extends Activity {
     private LinearLayout results;
 
     private static final int REQ_PICK_IMAGE = 1;
+    private static final int REQ_BACKUP = 2;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -61,26 +66,31 @@ public class SettingsActivity extends Activity {
         scroll.addView(content);
         setContentView(scroll);
 
-        content.addView(Ui.text(this, "Настройки Ts launcher", 30, theme.text, true));
+        content.addView(Ui.text(this, Lang.t(this, "Настройки Ts launcher"), 30, theme.text, true));
+
+        content.addView(Ui.heading(this, Lang.t(this, "Язык / Language"), theme.textSecondary));
+        String currentLanguage = prefs.getLanguage();
+        addOption(content, mark("ru".equals(currentLanguage), "Русский"), () -> setLanguage("ru"), null);
+        addOption(content, mark("en".equals(currentLanguage), "English"), () -> setLanguage("en"), null);
 
         // Theme
-        content.addView(Ui.heading(this, "Тема", theme.textSecondary));
+        content.addView(Ui.heading(this, Lang.t(this, "Тема"), theme.textSecondary));
         String currentTheme = prefs.getTheme();
-        addOption(content, mark(Theme.DARK.equals(currentTheme), "Тёмная"),
+        addOption(content, mark(Theme.DARK.equals(currentTheme), Lang.t(this, "Тёмная")),
                 () -> setTheme(Theme.DARK), null);
-        addOption(content, mark(Theme.LIGHT.equals(currentTheme), "Светлая"),
+        addOption(content, mark(Theme.LIGHT.equals(currentTheme), Lang.t(this, "Светлая")),
                 () -> setTheme(Theme.LIGHT), null);
-        addOption(content, mark(Theme.TRANSPARENT.equals(currentTheme), "Прозрачная"),
+        addOption(content, mark(Theme.TRANSPARENT.equals(currentTheme), Lang.t(this, "Прозрачная")),
                 () -> setTheme(Theme.TRANSPARENT), null);
-        addOption(content, mark(Theme.GLASS.equals(currentTheme), "Стекло"),
+        addOption(content, mark(Theme.GLASS.equals(currentTheme), Lang.t(this, "Стекло")),
                 () -> setTheme(Theme.GLASS), null);
-        addOption(content, mark(Theme.GRADIENT.equals(currentTheme), "Градиент"),
+        addOption(content, mark(Theme.GRADIENT.equals(currentTheme), Lang.t(this, "Градиент")),
                 () -> setTheme(Theme.GRADIENT), null);
-        addOption(content, mark(Theme.COLORFUL.equals(currentTheme), "Цветная"),
+        addOption(content, mark(Theme.COLORFUL.equals(currentTheme), Lang.t(this, "Цветная")),
                 () -> setTheme(Theme.COLORFUL), null);
 
         // Cities
-        content.addView(Ui.heading(this, "Города погоды", theme.textSecondary));
+        content.addView(Ui.heading(this, Lang.t(this, "Города погоды"), theme.textSecondary));
         content.addView(Ui.text(this,
                 "OK — сделать город текущим, долгое нажатие — удалить",
                 14, theme.textSecondary, false));
@@ -97,9 +107,9 @@ public class SettingsActivity extends Activity {
         }
 
         // Add a city
-        content.addView(Ui.heading(this, "Добавить город", theme.textSecondary));
+        content.addView(Ui.heading(this, Lang.t(this, "Добавить город"), theme.textSecondary));
         search = new EditText(this);
-        search.setHint("Название города, например Душанбе");
+        search.setHint(Lang.t(this, "Название города, например Душанбе"));
         search.setSingleLine(true);
         search.setTextColor(theme.text);
         search.setHintTextColor(theme.textSecondary);
@@ -112,47 +122,67 @@ public class SettingsActivity extends Activity {
             return true;
         });
         content.addView(search, matchWrap());
-        addOption(content, "Найти", this::startSearch, null);
+        addOption(content, Lang.t(this, "Найти"), this::startSearch, null);
 
         results = new LinearLayout(this);
         results.setOrientation(LinearLayout.VERTICAL);
         content.addView(results);
 
         // Widgets on the home screen
-        content.addView(Ui.heading(this, "Виджеты на главном экране", theme.textSecondary));
-        addOption(content, mark(prefs.isWidgetVisible("clock"), "Часы"),
+        content.addView(Ui.heading(this, Lang.t(this, "Виджеты на главном экране"), theme.textSecondary));
+        addOption(content, mark(prefs.isWidgetVisible("clock"), Lang.t(this, "Часы")),
                 () -> toggleWidget("clock"), null);
-        addOption(content, mark(prefs.isWidgetVisible("weather"), "Погода"),
+        addOption(content, mark(prefs.isWidgetVisible("weather"), Lang.t(this, "Погода")),
                 () -> toggleWidget("weather"), null);
-        addOption(content, mark(prefs.isWidgetVisible("cleaner"), "Очистка и ускорение"),
+        addOption(content, mark(prefs.isWidgetVisible("cleaner"), Lang.t(this, "Очистка и ускорение")),
                 () -> toggleWidget("cleaner"), null);
 
         // Grid size
-        content.addView(Ui.heading(this, "Сетка приложений", theme.textSecondary));
+        content.addView(Ui.heading(this, Lang.t(this, "Сетка приложений"), theme.textSecondary));
         int cols = prefs.getGrid();
-        addOption(content, mark(cols == 4, "4 в ряд"), () -> setGrid(4), null);
-        addOption(content, mark(cols == 5, "5 в ряд"), () -> setGrid(5), null);
-        addOption(content, mark(cols == 6, "6 в ряд"), () -> setGrid(6), null);
+        addOption(content, mark(cols == 4, Lang.t(this, "4 в ряд")), () -> setGrid(4), null);
+        addOption(content, mark(cols == 5, Lang.t(this, "5 в ряд")), () -> setGrid(5), null);
+        addOption(content, mark(cols == 6, Lang.t(this, "6 в ряд")), () -> setGrid(6), null);
 
         // Wallpaper
-        content.addView(Ui.heading(this, "Обои", theme.textSecondary));
+        content.addView(Ui.heading(this, Lang.t(this, "Обои"), theme.textSecondary));
         String wp = prefs.getWallpaper();
-        addOption(content, mark("theme".equals(wp), "Из темы"), () -> setWallpaper("theme"), null);
-        addOption(content, mark("grad0".equals(wp), "Градиент 1"), () -> setWallpaper("grad0"), null);
-        addOption(content, mark("grad1".equals(wp), "Градиент 2"), () -> setWallpaper("grad1"), null);
-        addOption(content, mark("grad2".equals(wp), "Градиент 3"), () -> setWallpaper("grad2"), null);
-        addOption(content, mark("custom".equals(wp), "Своё изображение"), this::pickImage, null);
+        addOption(content, mark("theme".equals(wp), Lang.t(this, "Из темы")), () -> setWallpaper("theme"), null);
+        addOption(content, mark("grad0".equals(wp), Lang.t(this, "Градиент 1")), () -> setWallpaper("grad0"), null);
+        addOption(content, mark("grad1".equals(wp), Lang.t(this, "Градиент 2")), () -> setWallpaper("grad1"), null);
+        addOption(content, mark("grad2".equals(wp), Lang.t(this, "Градиент 3")), () -> setWallpaper("grad2"), null);
+        addOption(content, mark("custom".equals(wp), Lang.t(this, "Своё изображение")), this::pickImage, null);
+
+        content.addView(Ui.heading(this, Lang.t(this, "Дополнительно"), theme.textSecondary));
+        addOption(content, Lang.t(this, "Экспортировать резервную копию настроек"), this::exportBackup, null);
+        content.addView(Ui.text(this, Lang.t(this, "Резервная копия сохраняет тему, обои, города, избранное и порядок приложений."), 14, theme.textSecondary, false));
 
         // Hidden apps
         List<String> hidden = prefs.getHidden();
         if (!hidden.isEmpty()) {
-            content.addView(Ui.heading(this, "Скрытые приложения", theme.textSecondary));
+            content.addView(Ui.heading(this, Lang.t(this, "Скрытые приложения"), theme.textSecondary));
             for (String pkg : hidden) {
-                addOption(content, "Вернуть: " + labelOf(pkg), () -> unhide(pkg), null);
+                addOption(content, Lang.t(this, "Вернуть: ") + labelOf(pkg), () -> unhide(pkg), null);
             }
         }
 
-        addOption(content, "Закрыть", this::finish, null);
+        addOption(content, Lang.t(this, "Закрыть"), this::finish, null);
+    }
+
+    private void exportBackup() {
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("application/json");
+        i.putExtra(Intent.EXTRA_TITLE, "TsLauncher-backup.json");
+        startActivityForResult(i, REQ_BACKUP);
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_BACKUP && resultCode == Activity.RESULT_OK && data != null && data.getData()!=null) {
+            try (OutputStream out=getContentResolver().openOutputStream(data.getData())) {
+                if(out!=null){ out.write(prefs.exportJson().getBytes(StandardCharsets.UTF_8)); Toast.makeText(this,"Резервная копия сохранена",Toast.LENGTH_LONG).show(); }
+            } catch(Exception e){ Toast.makeText(this,"Не удалось сохранить копию",Toast.LENGTH_LONG).show(); }
+        }
     }
 
     private static String mark(boolean selected, String label) {
@@ -182,6 +212,11 @@ public class SettingsActivity extends Activity {
         int m = Ui.dp(this, 6);
         lp.setMargins(0, m, 0, m);
         return lp;
+    }
+
+    private void setLanguage(String language) {
+        prefs.setLanguage(language);
+        build();
     }
 
     private void setTheme(String name) {
