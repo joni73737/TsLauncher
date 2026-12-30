@@ -82,7 +82,6 @@ public class MainActivity extends Activity {
     private View cleanerRest;
     private LinearLayout favRow;
     private GridLayout appGrid;
-    private LinearLayout recentRow;
     private View screensaver;
     private final Runnable saverTick = () -> showScreensaver();
 
@@ -237,9 +236,6 @@ public class MainActivity extends Activity {
 
         column.addView(buildHeader());
         column.addView(buildWidgets());
-        column.addView(Ui.heading(this, Lang.t(this, "Недавно открывали"), theme.textSecondary));
-        recentRow = new LinearLayout(this); recentRow.setOrientation(LinearLayout.HORIZONTAL);
-        column.addView(recentRow);
 
         column.addView(Ui.heading(this, Lang.t(this, "Избранное"), theme.textSecondary));
         favRow = new LinearLayout(this);
@@ -261,16 +257,9 @@ public class MainActivity extends Activity {
         setContentView(rootFrame);
 
         fillFavorites();
-        fillRecent();
         fillApps();
         resetScreensaverTimer();
         updateClock();
-    }
-
-    private void fillRecent() {
-        if (recentRow == null) return; recentRow.removeAllViews(); int n=0;
-        for (String pkg : prefs.getRecent()) { AppInfo a=findApp(pkg); if(a!=null){ recentRow.addView(createTile(a),tileParams()); if(++n==5)break; } }
-        if(n==0) recentRow.addView(Ui.text(this,Lang.t(this, "Здесь появятся недавно запущенные приложения"),14,theme.textSecondary,false));
     }
 
     private void resetScreensaverTimer() { ui.removeCallbacks(saverTick); if (screensaver!=null) return; ui.postDelayed(saverTick, 120000L); }
@@ -774,7 +763,6 @@ public class MainActivity extends Activity {
             toast(Lang.t(this, "Это приложение нельзя открыть"));
             return;
         }
-        prefs.addRecent(pkg);
         startActivity(intent);
     }
 
