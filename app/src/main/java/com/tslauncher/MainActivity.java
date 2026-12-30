@@ -268,7 +268,7 @@ public class MainActivity extends Activity {
         return row;
     }
 
-    /** Square icon button in the header: white glyph on an accent tile. */
+    /** Icon button in the header: a transparent tile with a theme-coloured glyph. */
     private View quickTile(int iconRes, String description, Runnable action) {
         ImageView icon = new ImageView(this);
         icon.setImageResource(iconRes);
@@ -278,7 +278,9 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(this, 56), Ui.dp(this, 56));
         lp.setMargins(Ui.dp(this, 8), 0, 0, 0);
         icon.setLayoutParams(lp);
-        Ui.makeFocusable(icon, this, () -> Ui.box(this, theme.accent, 14), theme.text);
+        icon.setColorFilter(theme.text);
+        // Transparent tile: only the glyph shows; a border appears when focused.
+        Ui.makeFocusable(icon, this, () -> Ui.box(this, 0x00000000, 14), theme.accent);
         icon.setOnClickListener(v -> action.run());
         return icon;
     }
