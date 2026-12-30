@@ -84,7 +84,6 @@ public class MainActivity extends Activity {
     private GridLayout appGrid;
     private LinearLayout recentRow;
     private String activeCategory = "Все";
-    private String searchQuery = "";
     private View screensaver;
     private final Runnable saverTick = () -> showScreensaver();
 
@@ -238,22 +237,10 @@ public class MainActivity extends Activity {
         column.setPadding(pad, pad, pad, pad);
 
         column.addView(buildHeader());
-        column.addView(buildHero());
         column.addView(buildWidgets());
         column.addView(Ui.heading(this, Lang.t(this, "Недавно открывали"), theme.textSecondary));
         recentRow = new LinearLayout(this); recentRow.setOrientation(LinearLayout.HORIZONTAL);
         column.addView(recentRow);
-        EditText search = new EditText(this);
-        search.setSingleLine(true); search.setHint(Lang.t(this, "Поиск приложений"));
-        search.setTextColor(theme.text); search.setHintTextColor(theme.textSecondary);
-        search.setBackground(theme.surface(this, 16));
-        search.setPadding(Ui.dp(this, 16), Ui.dp(this, 10), Ui.dp(this, 16), Ui.dp(this, 10));
-        search.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence s,int st,int c,int a) {}
-            public void onTextChanged(CharSequence s,int st,int before,int count) { searchQuery=s.toString().trim().toLowerCase(Locale.ROOT); fillApps(); }
-            public void afterTextChanged(Editable e) {}
-        });
-        column.addView(search, new LinearLayout.LayoutParams(Ui.dp(this, 520), Ui.dp(this, 54)));
         LinearLayout categories = new LinearLayout(this); categories.setOrientation(LinearLayout.HORIZONTAL);
         for (String c : new String[]{"Все", "Видео", "Музыка", "Игры", "Другое"}) {
             TextView chip = Ui.text(this, Lang.t(this, c), 15, theme.text, true); int cp=Ui.dp(this,12);
@@ -286,18 +273,6 @@ public class MainActivity extends Activity {
         fillApps();
         resetScreensaverTimer();
         updateClock();
-    }
-
-    private View buildHero() {
-        LinearLayout hero = new LinearLayout(this); hero.setOrientation(LinearLayout.VERTICAL);
-        hero.setGravity(Gravity.CENTER_VERTICAL); int p=Ui.dp(this,28); hero.setPadding(p,p,p,p);
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xEE17243D,0xDD344E72,0xCC5B3C75}); bg.setCornerRadius(Ui.dp(this,28)); hero.setBackground(bg);
-        hero.addView(Ui.text(this, "TS  ·  YOUR TV, YOUR WAY", 13, 0xFFB8C9E5, true));
-        hero.addView(Ui.text(this, Lang.t(this, "Добро пожаловать домой"), 30, 0xFFFFFFFF, true));
-        hero.addView(Ui.text(this, Lang.t(this, "Избранное, развлечения и приложения — всё в одном месте"), 16, 0xFFE0E8F5, false));
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,Ui.dp(this,150));
-        lp.setMargins(0,Ui.dp(this,18),0,Ui.dp(this,10)); hero.setLayoutParams(lp); return hero;
     }
 
     private void fillRecent() {
@@ -341,10 +316,17 @@ public class MainActivity extends Activity {
         lp.setMargins(Ui.dp(this, 8), 0, 0, 0);
         icon.setLayoutParams(lp);
         icon.setColorFilter(theme.text);
-        // Transparent tile: only the glyph shows; a border appears when focused.
-        Ui.makeFocusable(icon, this, () -> Ui.box(this, 0x00000000, 14), theme.accent);
+        // Frosted glass tile: a translucent fill of the theme colour with a light edge.
+        Ui.makeFocusable(icon, this, () -> frostedTile(), theme.accent);
         icon.setOnClickListener(v -> action.run());
         return icon;
+    }
+
+    /** Light frosted-glass background for the header icons. */
+    private GradientDrawable frostedTile() {
+        GradientDrawable g = Ui.box(this, (0x8C << 24) | (theme.card & 0xFFFFFF), 14);
+        g.setStroke(Ui.dp(this, 1), 0x44FFFFFF);
+        return g;
     }
 
     private ImageView iconView(int iconRes, int tint, int sizeDp) {
@@ -596,7 +578,6 @@ public class MainActivity extends Activity {
     private void fillApps() {
         appGrid.removeAllViews();
         for (AppInfo app : visibleApps()) {
-            if (!searchQuery.isEmpty() && !app.label.toLowerCase(Locale.ROOT).contains(searchQuery)) continue;
             if (!categoryMatches(app)) continue;
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
             lp.width = cellWidth();

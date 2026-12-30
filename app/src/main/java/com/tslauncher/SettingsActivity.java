@@ -68,13 +68,11 @@ public class SettingsActivity extends Activity {
 
         content.addView(Ui.text(this, Lang.t(this, "Настройки Ts launcher"), 30, theme.text, true));
 
-        content.addView(Ui.heading(this, Lang.t(this, "Язык / Language"), theme.textSecondary));
         String currentLanguage = prefs.getLanguage();
         addOption(content, mark("ru".equals(currentLanguage), "Русский"), () -> setLanguage("ru"), null);
         addOption(content, mark("en".equals(currentLanguage), "English"), () -> setLanguage("en"), null);
 
         // Theme
-        content.addView(Ui.heading(this, Lang.t(this, "Тема"), theme.textSecondary));
         String currentTheme = prefs.getTheme();
         addOption(content, mark(Theme.DARK.equals(currentTheme), Lang.t(this, "Тёмная")),
                 () -> setTheme(Theme.DARK), null);
@@ -90,7 +88,6 @@ public class SettingsActivity extends Activity {
                 () -> setTheme(Theme.COLORFUL), null);
 
         // Cities
-        content.addView(Ui.heading(this, Lang.t(this, "Города погоды"), theme.textSecondary));
         content.addView(Ui.text(this,
                 "OK — сделать город текущим, долгое нажатие — удалить",
                 14, theme.textSecondary, false));
@@ -107,7 +104,6 @@ public class SettingsActivity extends Activity {
         }
 
         // Add a city
-        content.addView(Ui.heading(this, Lang.t(this, "Добавить город"), theme.textSecondary));
         search = new EditText(this);
         search.setHint(Lang.t(this, "Название города, например Душанбе"));
         search.setSingleLine(true);
@@ -129,7 +125,6 @@ public class SettingsActivity extends Activity {
         content.addView(results);
 
         // Widgets on the home screen
-        content.addView(Ui.heading(this, Lang.t(this, "Виджеты на главном экране"), theme.textSecondary));
         addOption(content, mark(prefs.isWidgetVisible("clock"), Lang.t(this, "Часы")),
                 () -> toggleWidget("clock"), null);
         addOption(content, mark(prefs.isWidgetVisible("weather"), Lang.t(this, "Погода")),
@@ -138,14 +133,12 @@ public class SettingsActivity extends Activity {
                 () -> toggleWidget("cleaner"), null);
 
         // Grid size
-        content.addView(Ui.heading(this, Lang.t(this, "Сетка приложений"), theme.textSecondary));
         int cols = prefs.getGrid();
         addOption(content, mark(cols == 4, Lang.t(this, "4 в ряд")), () -> setGrid(4), null);
         addOption(content, mark(cols == 5, Lang.t(this, "5 в ряд")), () -> setGrid(5), null);
         addOption(content, mark(cols == 6, Lang.t(this, "6 в ряд")), () -> setGrid(6), null);
 
         // Wallpaper
-        content.addView(Ui.heading(this, Lang.t(this, "Обои"), theme.textSecondary));
         String wp = prefs.getWallpaper();
         addOption(content, mark("theme".equals(wp), Lang.t(this, "Из темы")), () -> setWallpaper("theme"), null);
         addOption(content, mark("grad0".equals(wp), Lang.t(this, "Градиент 1")), () -> setWallpaper("grad0"), null);
@@ -153,14 +146,12 @@ public class SettingsActivity extends Activity {
         addOption(content, mark("grad2".equals(wp), Lang.t(this, "Градиент 3")), () -> setWallpaper("grad2"), null);
         addOption(content, mark("custom".equals(wp), Lang.t(this, "Своё изображение")), this::pickImage, null);
 
-        content.addView(Ui.heading(this, Lang.t(this, "Дополнительно"), theme.textSecondary));
         addOption(content, Lang.t(this, "Экспортировать резервную копию настроек"), this::exportBackup, null);
         content.addView(Ui.text(this, Lang.t(this, "Резервная копия сохраняет тему, обои, города, избранное и порядок приложений."), 14, theme.textSecondary, false));
 
         // Hidden apps
         List<String> hidden = prefs.getHidden();
         if (!hidden.isEmpty()) {
-            content.addView(Ui.heading(this, Lang.t(this, "Скрытые приложения"), theme.textSecondary));
             for (String pkg : hidden) {
                 addOption(content, Lang.t(this, "Вернуть: ") + labelOf(pkg), () -> unhide(pkg), null);
             }
