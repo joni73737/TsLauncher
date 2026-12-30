@@ -83,7 +83,6 @@ public class MainActivity extends Activity {
     private LinearLayout favRow;
     private GridLayout appGrid;
     private LinearLayout recentRow;
-    private String activeCategory = "Все";
     private View screensaver;
     private final Runnable saverTick = () -> showScreensaver();
 
@@ -241,13 +240,6 @@ public class MainActivity extends Activity {
         column.addView(Ui.heading(this, Lang.t(this, "Недавно открывали"), theme.textSecondary));
         recentRow = new LinearLayout(this); recentRow.setOrientation(LinearLayout.HORIZONTAL);
         column.addView(recentRow);
-        LinearLayout categories = new LinearLayout(this); categories.setOrientation(LinearLayout.HORIZONTAL);
-        for (String c : new String[]{"Все", "Видео", "Музыка", "Игры", "Другое"}) {
-            TextView chip = Ui.text(this, Lang.t(this, c), 15, theme.text, true); int cp=Ui.dp(this,12);
-            chip.setPadding(cp,cp,cp,cp); chip.setFocusable(true); chip.setBackground(theme.surface(this,18));
-            chip.setOnClickListener(v -> { activeCategory=c; fillApps(); }); categories.addView(chip);
-        }
-        column.addView(categories);
 
         column.addView(Ui.heading(this, Lang.t(this, "Избранное"), theme.textSecondary));
         favRow = new LinearLayout(this);
@@ -578,7 +570,6 @@ public class MainActivity extends Activity {
     private void fillApps() {
         appGrid.removeAllViews();
         for (AppInfo app : visibleApps()) {
-            if (!categoryMatches(app)) continue;
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
             lp.width = cellWidth();
             lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
@@ -590,15 +581,6 @@ public class MainActivity extends Activity {
             }
             appGrid.addView(tile, lp);
         }
-    }
-
-    private boolean categoryMatches(AppInfo a) {
-        if ("Все".equals(activeCategory)) return true;
-        String x=a.label.toLowerCase(Locale.ROOT);
-        if ("Видео".equals(activeCategory)) return x.matches(".*(youtube|netflix|video|plex|iptv|кино|тв|twitch|ivi|кинопоиск).* ".trim());
-        if ("Музыка".equals(activeCategory)) return x.matches(".*(music|spotify|музык|radio).* ".trim());
-        if ("Игры".equals(activeCategory)) return x.matches(".*(game|игр).* ".trim());
-        return !x.matches(".*(youtube|netflix|video|plex|iptv|кино|тв|twitch|ivi|кинопоиск|music|spotify|музык|radio|game|игр).* ".trim());
     }
 
     /** Apps that are not hidden, in the order the user chose. */
