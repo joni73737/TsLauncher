@@ -226,6 +226,16 @@ public class MainActivity extends Activity {
 
     private void buildUi() {
         menuOverlay = null;
+        // Widget views exist only while their widget is switched on; forget the old ones.
+        clockTime = null;
+        clockDate = null;
+        weatherCity = null;
+        weatherTemp = null;
+        weatherDesc = null;
+        weatherDetails = null;
+        cleanerText = null;
+        cleanerFill = null;
+        cleanerRest = null;
         rootFrame = new FrameLayout(this);
         applyWallpaper();
 
@@ -463,6 +473,9 @@ public class MainActivity extends Activity {
     }
 
     private void refreshMemory() {
+        if (cleanerText == null) {
+            return;
+        }
         long[] m = CleanerHelper.memory(this);
         long total = m[0];
         long avail = m[1];
@@ -486,6 +499,9 @@ public class MainActivity extends Activity {
     }
 
     private void refreshWeather() {
+        if (weatherCity == null) {
+            return;
+        }
         List<City> cities = prefs.getCities();
         int index = prefs.getCurrentCityIndex();
         if (index < 0 || index >= cities.size()) {
@@ -499,12 +515,19 @@ public class MainActivity extends Activity {
                 WeatherClient.Current w = WeatherClient.fetchCurrent(city.lat, city.lon);
                 ui.post(() -> showWeather(w));
             } catch (Exception e) {
-                ui.post(() -> weatherDesc.setText(Lang.t(this, "Нет связи с сервером погоды")));
+                ui.post(() -> {
+                    if (weatherDesc != null) {
+                        weatherDesc.setText(Lang.t(this, "Нет связи с сервером погоды"));
+                    }
+                });
             }
         });
     }
 
     private void showWeather(WeatherClient.Current w) {
+        if (weatherTemp == null) {
+            return;
+        }
         weatherTemp.setText(Math.round(w.temp) + "°");
         weatherDesc.setText(WeatherClient.describe(w.code));
         weatherDetails.setText(String.format(Locale.US,
@@ -554,6 +577,9 @@ public class MainActivity extends Activity {
     }
 
     private void updateClock() {
+        if (clockTime == null) {
+            return;
+        }
         Date now = new Date();
         clockTime.setText(timeFormat.format(now));
         clockDate.setText(dateFormat.format(now));
