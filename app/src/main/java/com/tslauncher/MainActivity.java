@@ -365,6 +365,10 @@ public class MainActivity extends Activity {
             blur = new ImageView(this);
             blur.setScaleType(ImageView.ScaleType.FIT_XY);
             panel.addView(blur, 0, new FrameLayout.LayoutParams(rw, rh));
+            View tint = new View(this);
+            tint.setBackground(frostedPanel());
+            panel.addView(tint, 1, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
         blur.setImageBitmap(snapshot);
         blur.setRenderEffect(RenderEffect.createBlurEffect(
