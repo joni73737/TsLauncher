@@ -280,9 +280,17 @@ public class MainActivity extends Activity {
         TextView title = Ui.text(this, "Ts launcher", 22, theme.text, true);
         row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        row.addView(quickTile(R.drawable.ic_wifi, "Wi-Fi", () -> openSettings(Settings.ACTION_WIFI_SETTINGS)));
-        row.addView(quickTile(R.drawable.ic_bluetooth, "Bluetooth", () -> openSettings(Settings.ACTION_BLUETOOTH_SETTINGS)));
-        row.addView(quickTile(R.drawable.ic_settings, Lang.t(this, "Настройки"), () -> startActivity(new Intent(this, SettingsActivity.class))));
+        // One shared frosted panel behind the three shortcut icons.
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.HORIZONTAL);
+        panel.setGravity(Gravity.CENTER_VERTICAL);
+        int pp = Ui.dp(this, 6);
+        panel.setPadding(pp, pp, pp, pp);
+        panel.setBackground(frostedPanel());
+        panel.addView(quickTile(R.drawable.ic_wifi, "Wi-Fi", () -> openSettings(Settings.ACTION_WIFI_SETTINGS)));
+        panel.addView(quickTile(R.drawable.ic_bluetooth, "Bluetooth", () -> openSettings(Settings.ACTION_BLUETOOTH_SETTINGS)));
+        panel.addView(quickTile(R.drawable.ic_settings, Lang.t(this, "Настройки"), () -> startActivity(new Intent(this, SettingsActivity.class))));
+        row.addView(panel, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return row;
     }
 
@@ -297,15 +305,15 @@ public class MainActivity extends Activity {
         lp.setMargins(Ui.dp(this, 8), 0, 0, 0);
         icon.setLayoutParams(lp);
         icon.setColorFilter(theme.text);
-        // Frosted glass tile: a translucent fill of the theme colour with a light edge.
-        Ui.makeFocusable(icon, this, () -> frostedTile(), theme.accent);
+        // Transparent tile inside the shared panel: only the glyph shows; a border appears when focused.
+        Ui.makeFocusable(icon, this, () -> Ui.box(this, 0x00000000, 14), theme.accent);
         icon.setOnClickListener(v -> action.run());
         return icon;
     }
 
-    /** Light frosted-glass background for the header icons. */
-    private GradientDrawable frostedTile() {
-        GradientDrawable g = Ui.box(this, (0x8C << 24) | (theme.card & 0xFFFFFF), 14);
+    /** Light frosted-glass panel behind the header icons: translucent theme colour with a light edge. */
+    private GradientDrawable frostedPanel() {
+        GradientDrawable g = Ui.box(this, (0x8C << 24) | (theme.card & 0xFFFFFF), 18);
         g.setStroke(Ui.dp(this, 1), 0x44FFFFFF);
         return g;
     }
