@@ -862,8 +862,7 @@ public class MainActivity extends Activity {
 
     private void startSafely(Intent intent) {
         try {
-            prefs.addRecent(pkg);
-        startActivity(intent);
+            startActivity(intent);
         } catch (ActivityNotFoundException e) {
             toast(Lang.t(this, "Этот раздел недоступен на вашей приставке"));
         }

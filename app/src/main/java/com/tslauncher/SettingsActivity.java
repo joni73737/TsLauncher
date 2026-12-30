@@ -176,15 +176,6 @@ public class SettingsActivity extends Activity {
         startActivityForResult(i, REQ_BACKUP);
     }
 
-    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_BACKUP && resultCode == Activity.RESULT_OK && data != null && data.getData()!=null) {
-            try (OutputStream out=getContentResolver().openOutputStream(data.getData())) {
-                if(out!=null){ out.write(prefs.exportJson().getBytes(StandardCharsets.UTF_8)); Toast.makeText(this,"Резервная копия сохранена",Toast.LENGTH_LONG).show(); }
-            } catch(Exception e){ Toast.makeText(this,"Не удалось сохранить копию",Toast.LENGTH_LONG).show(); }
-        }
-    }
-
     private static String mark(boolean selected, String label) {
         return (selected ? "✓  " : "") + label;
     }
@@ -321,6 +312,17 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_BACKUP && resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
+            try (OutputStream out = getContentResolver().openOutputStream(data.getData())) {
+                if (out != null) {
+                    out.write(prefs.exportJson().getBytes(StandardCharsets.UTF_8));
+                    Toast.makeText(this, "Резервная копия сохранена", Toast.LENGTH_LONG).show();
+                }
+            } catch (Exception e) {
+                Toast.makeText(this, "Не удалось сохранить копию", Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
         if (requestCode == REQ_PICK_IMAGE && resultCode == RESULT_OK
                 && data != null && data.getData() != null) {
             Uri uri = data.getData();
