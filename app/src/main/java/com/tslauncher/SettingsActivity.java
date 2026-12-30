@@ -52,6 +52,9 @@ public class SettingsActivity extends Activity {
         bg.shutdownNow();
     }
 
+    /** Section open in the settings; null shows the list of sections. */
+    private String section = null;
+
     private void build() {
         theme = Theme.of(prefs.getTheme());
         // The settings page is always opaque; the transparent theme uses the dark background here.
@@ -67,11 +70,52 @@ public class SettingsActivity extends Activity {
         setContentView(scroll);
 
         content.addView(Ui.text(this, Lang.t(this, "Настройки Ts launcher"), 30, theme.text, true));
+        if (section == null) {
+            buildMenu();
+            return;
+        }
+        addOption(content, Lang.t(this, "Назад"), () -> openSection(null), null);
+        switch (section) {
+            case "language": buildLanguage(); break;
+            case "theme": buildTheme(); break;
+            case "cities": buildCities(); break;
+            case "widgets": buildWidgets(); break;
+            case "grid": buildGrid(); break;
+            case "wallpaper": buildWallpaper(); break;
+            case "extras": buildExtras(); break;
+            case "hidden": buildHidden(); break;
+            default: break;
+        }
+    }
 
+    private void openSection(String name) {
+        section = name;
+        build();
+    }
+
+    /** Top-level list: each section opens its own options. */
+    private void buildMenu() {
+        addOption(content, Lang.t(this, "Язык / Language"), () -> openSection("language"), null);
+        addOption(content, Lang.t(this, "Тема"), () -> openSection("theme"), null);
+        addOption(content, Lang.t(this, "Города погоды"), () -> openSection("cities"), null);
+        addOption(content, Lang.t(this, "Виджеты на главном экране"), () -> openSection("widgets"), null);
+        addOption(content, Lang.t(this, "Сетка приложений"), () -> openSection("grid"), null);
+        addOption(content, Lang.t(this, "Обои"), () -> openSection("wallpaper"), null);
+        addOption(content, Lang.t(this, "Дополнительно"), () -> openSection("extras"), null);
+        if (!prefs.getHidden().isEmpty()) {
+            addOption(content, Lang.t(this, "Скрытые приложения"), () -> openSection("hidden"), null);
+        }
+        addOption(content, Lang.t(this, "Закрыть"), this::finish, null);
+    }
+
+    private void buildLanguage() {
         String currentLanguage = prefs.getLanguage();
         addOption(content, mark("ru".equals(currentLanguage), "Русский"), () -> setLanguage("ru"), null);
         addOption(content, mark("en".equals(currentLanguage), "English"), () -> setLanguage("en"), null);
 
+    }
+
+    private void buildTheme() {
         // Theme
         String currentTheme = prefs.getTheme();
         addOption(content, mark(Theme.DARK.equals(currentTheme), Lang.t(this, "Тёмная")),
@@ -87,6 +131,9 @@ public class SettingsActivity extends Activity {
         addOption(content, mark(Theme.COLORFUL.equals(currentTheme), Lang.t(this, "Цветная")),
                 () -> setTheme(Theme.COLORFUL), null);
 
+    }
+
+    private void buildCities() {
         // Cities
         content.addView(Ui.text(this,
                 "OK — сделать город текущим, долгое нажатие — удалить",
@@ -124,6 +171,9 @@ public class SettingsActivity extends Activity {
         results.setOrientation(LinearLayout.VERTICAL);
         content.addView(results);
 
+    }
+
+    private void buildWidgets() {
         // Widgets on the home screen
         addOption(content, mark(prefs.isWidgetVisible("clock"), Lang.t(this, "Часы")),
                 () -> toggleWidget("clock"), null);
@@ -132,12 +182,18 @@ public class SettingsActivity extends Activity {
         addOption(content, mark(prefs.isWidgetVisible("cleaner"), Lang.t(this, "Очистка и ускорение")),
                 () -> toggleWidget("cleaner"), null);
 
+    }
+
+    private void buildGrid() {
         // Grid size
         int cols = prefs.getGrid();
         addOption(content, mark(cols == 4, Lang.t(this, "4 в ряд")), () -> setGrid(4), null);
         addOption(content, mark(cols == 5, Lang.t(this, "5 в ряд")), () -> setGrid(5), null);
         addOption(content, mark(cols == 6, Lang.t(this, "6 в ряд")), () -> setGrid(6), null);
 
+    }
+
+    private void buildWallpaper() {
         // Wallpaper
         String wp = prefs.getWallpaper();
         addOption(content, mark("theme".equals(wp), Lang.t(this, "Из темы")), () -> setWallpaper("theme"), null);
@@ -146,9 +202,15 @@ public class SettingsActivity extends Activity {
         addOption(content, mark("grad2".equals(wp), Lang.t(this, "Градиент 3")), () -> setWallpaper("grad2"), null);
         addOption(content, mark("custom".equals(wp), Lang.t(this, "Своё изображение")), this::pickImage, null);
 
+    }
+
+    private void buildExtras() {
         addOption(content, Lang.t(this, "Экспортировать резервную копию настроек"), this::exportBackup, null);
         content.addView(Ui.text(this, Lang.t(this, "Резервная копия сохраняет тему, обои, города, избранное и порядок приложений."), 14, theme.textSecondary, false));
 
+    }
+
+    private void buildHidden() {
         // Hidden apps
         List<String> hidden = prefs.getHidden();
         if (!hidden.isEmpty()) {
@@ -157,7 +219,15 @@ public class SettingsActivity extends Activity {
             }
         }
 
-        addOption(content, Lang.t(this, "Закрыть"), this::finish, null);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (section != null) {
+            openSection(null);
+        } else {
+            super.onBackPressed();
+        }
     }
 
     private void exportBackup() {
