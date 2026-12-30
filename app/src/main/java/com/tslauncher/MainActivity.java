@@ -252,24 +252,33 @@ public class MainActivity extends Activity {
         TextView title = Ui.text(this, "Ts launcher", 22, theme.text, true);
         row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        row.addView(quickTile("Wi-Fi", () -> openSettings(Settings.ACTION_WIFI_SETTINGS)));
-        row.addView(quickTile("Bluetooth", () -> openSettings(Settings.ACTION_BLUETOOTH_SETTINGS)));
-        row.addView(quickTile("Настройки", () -> startActivity(new Intent(this, SettingsActivity.class))));
+        row.addView(quickTile(R.drawable.ic_wifi, "Wi-Fi", () -> openSettings(Settings.ACTION_WIFI_SETTINGS)));
+        row.addView(quickTile(R.drawable.ic_bluetooth, "Bluetooth", () -> openSettings(Settings.ACTION_BLUETOOTH_SETTINGS)));
+        row.addView(quickTile(R.drawable.ic_settings, "Настройки", () -> startActivity(new Intent(this, SettingsActivity.class))));
         return row;
     }
 
-    private View quickTile(String label, Runnable action) {
-        TextView t = Ui.text(this, label, 16, theme.text, false);
-        t.setGravity(Gravity.CENTER);
-        int p = Ui.dp(this, 14);
-        t.setPadding(p, p, p, p);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    /** Square icon button in the header: white glyph on an accent tile. */
+    private View quickTile(int iconRes, String description, Runnable action) {
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(iconRes);
+        int p = Ui.dp(this, 12);
+        icon.setPadding(p, p, p, p);
+        icon.setContentDescription(description);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(this, 56), Ui.dp(this, 56));
         lp.setMargins(Ui.dp(this, 8), 0, 0, 0);
-        t.setLayoutParams(lp);
-        Ui.makeFocusable(t, this, () -> theme.surface(this, 12), theme.accent);
-        t.setOnClickListener(v -> action.run());
-        return t;
+        icon.setLayoutParams(lp);
+        Ui.makeFocusable(icon, this, () -> Ui.box(this, theme.accent, 14), theme.text);
+        icon.setOnClickListener(v -> action.run());
+        return icon;
+    }
+
+    private ImageView iconView(int iconRes, int tint, int sizeDp) {
+        ImageView v = new ImageView(this);
+        v.setImageResource(iconRes);
+        v.setColorFilter(tint);
+        v.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, sizeDp), Ui.dp(this, sizeDp)));
+        return v;
     }
 
     private View buildWidgets() {
@@ -313,7 +322,13 @@ public class MainActivity extends Activity {
         weatherTemp = Ui.text(this, "--°", 52, theme.text, true);
         weatherDesc = Ui.text(this, "", 18, theme.text, false);
         weatherDetails = Ui.text(this, "", 13, theme.textSecondary, false);
-        card.addView(weatherCity);
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.addView(iconView(R.drawable.ic_weather, theme.textSecondary, 20));
+        weatherCity.setPadding(Ui.dp(this, 8), 0, 0, 0);
+        head.addView(weatherCity);
+        card.addView(head);
         card.addView(weatherTemp);
         card.addView(weatherDesc);
         card.addView(weatherDetails);
@@ -324,7 +339,14 @@ public class MainActivity extends Activity {
 
     private View buildCleanerCard() {
         LinearLayout card = newCard();
-        card.addView(Ui.text(this, "Очистка и ускорение", 16, theme.textSecondary, false));
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.addView(iconView(R.drawable.ic_cleaner, theme.textSecondary, 20));
+        TextView title = Ui.text(this, "Очистка и ускорение", 16, theme.textSecondary, false);
+        title.setPadding(Ui.dp(this, 8), 0, 0, 0);
+        head.addView(title);
+        card.addView(head);
 
         cleanerText = Ui.text(this, "", 20, theme.text, true);
         card.addView(cleanerText);
