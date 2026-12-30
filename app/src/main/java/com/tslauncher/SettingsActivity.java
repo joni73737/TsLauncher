@@ -43,12 +43,10 @@ public class SettingsActivity extends Activity {
     private void build() {
         theme = Theme.of(prefs.getTheme());
         // The settings page is always opaque; the transparent theme uses the dark background here.
-        int pageColor = Theme.TRANSPARENT.equals(prefs.getTheme())
-                ? Theme.of(Theme.DARK).background
-                : theme.background;
+        Theme page = theme.translucent ? Theme.of(Theme.DARK) : theme;
 
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(pageColor);
+        scroll.setBackground(page.backdrop());
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         int pad = Ui.dp(this, 48);
@@ -67,6 +65,12 @@ public class SettingsActivity extends Activity {
                 () -> setTheme(Theme.LIGHT), null);
         addOption(content, mark(Theme.TRANSPARENT.equals(currentTheme), "Прозрачная"),
                 () -> setTheme(Theme.TRANSPARENT), null);
+        addOption(content, mark(Theme.GLASS.equals(currentTheme), "Стекло"),
+                () -> setTheme(Theme.GLASS), null);
+        addOption(content, mark(Theme.GRADIENT.equals(currentTheme), "Градиент"),
+                () -> setTheme(Theme.GRADIENT), null);
+        addOption(content, mark(Theme.COLORFUL.equals(currentTheme), "Цветная"),
+                () -> setTheme(Theme.COLORFUL), null);
 
         // Cities
         content.addView(Ui.heading(this, "Города погоды", theme.textSecondary));
@@ -92,7 +96,7 @@ public class SettingsActivity extends Activity {
         search.setSingleLine(true);
         search.setTextColor(theme.text);
         search.setHintTextColor(theme.textSecondary);
-        search.setBackground(Ui.box(this, theme.card, 14));
+        search.setBackground(theme.surface(this, 14));
         int p = Ui.dp(this, 16);
         search.setPadding(p, p, p, p);
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
@@ -119,7 +123,7 @@ public class SettingsActivity extends Activity {
         int p = Ui.dp(this, 18);
         t.setPadding(p, p, p, p);
         t.setLayoutParams(matchWrap());
-        Ui.makeFocusable(t, this, theme.card, 14, theme.accent);
+        Ui.makeFocusable(t, this, () -> theme.surface(this, 14), theme.accent);
         t.setOnClickListener(v -> onClick.run());
         if (onLong != null) {
             t.setLongClickable(true);

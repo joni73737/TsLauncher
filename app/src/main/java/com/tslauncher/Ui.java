@@ -7,6 +7,8 @@ import android.util.TypedValue;
 import android.view.View;
 import android.widget.TextView;
 
+import java.util.function.Supplier;
+
 /** Small helpers for building views in code. */
 final class Ui {
     private Ui() {
@@ -42,15 +44,15 @@ final class Ui {
     }
 
     /**
-     * Makes a view reachable with the D-pad: shows a coloured border and a slight zoom
-     * when it has focus.
+     * Makes a view reachable with the D-pad: it shows a coloured border and zooms slightly
+     * when focused. {@code resting} builds the normal background (called again on each focus change).
      */
-    static void makeFocusable(final View v, final Context c, final int fill,
-                              final float radiusDp, final int stroke) {
+    static void makeFocusable(final View v, final Context c,
+                              final Supplier<GradientDrawable> resting, final int stroke) {
         v.setFocusable(true);
-        v.setBackground(box(c, fill, radiusDp));
+        v.setBackground(resting.get());
         v.setOnFocusChangeListener((view, hasFocus) -> {
-            GradientDrawable g = box(c, fill, radiusDp);
+            GradientDrawable g = resting.get();
             if (hasFocus) {
                 g.setStroke(dp(c, 3), stroke);
             }

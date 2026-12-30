@@ -144,7 +144,7 @@ public class MainActivity extends Activity {
 
     private void buildUi() {
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(theme.background);
+        root.setBackground(theme.backdrop());
 
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
@@ -202,7 +202,7 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(Ui.dp(this, 8), 0, 0, 0);
         t.setLayoutParams(lp);
-        Ui.makeFocusable(t, this, theme.card, 12, theme.accent);
+        Ui.makeFocusable(t, this, () -> theme.surface(this, 12), theme.accent);
         t.setOnClickListener(v -> action.run());
         return t;
     }
@@ -229,7 +229,7 @@ public class MainActivity extends Activity {
         card.setGravity(Gravity.CENTER);
         int p = Ui.dp(this, 20);
         card.setPadding(p, p, p, p);
-        card.setBackground(Ui.box(this, theme.card, 24));
+        card.setBackground(theme.surface(this, 24));
         return card;
     }
 
@@ -252,7 +252,7 @@ public class MainActivity extends Activity {
         card.addView(weatherTemp);
         card.addView(weatherDesc);
         card.addView(weatherDetails);
-        Ui.makeFocusable(card, this, theme.card, 24, theme.accent);
+        Ui.makeFocusable(card, this, () -> theme.surface(this, 24), theme.accent);
         card.setOnClickListener(v -> cycleCity());
         return card;
     }
@@ -281,7 +281,7 @@ public class MainActivity extends Activity {
         button.setGravity(Gravity.CENTER);
         int bp = Ui.dp(this, 12);
         button.setPadding(bp * 2, bp, bp * 2, bp);
-        Ui.makeFocusable(button, this, theme.accent, 14, theme.text);
+        Ui.makeFocusable(button, this, () -> Ui.box(this, theme.accent, 14), theme.text);
         button.setOnClickListener(v -> runCleaner());
         card.addView(button);
         return card;
@@ -423,7 +423,7 @@ public class MainActivity extends Activity {
         lp.topMargin = Ui.dp(this, 8);
         tile.addView(label, lp);
 
-        Ui.makeFocusable(tile, this, theme.card, 18, theme.accent);
+        Ui.makeFocusable(tile, this, () -> theme.surface(this, 18), theme.accent);
         tile.setLongClickable(true);
         tile.setOnClickListener(v -> launch(app.pkg));
         tile.setOnLongClickListener(v -> {
