@@ -74,6 +74,7 @@ public class MainActivity extends Activity {
     private TextView clockTime;
     private TextView clockDate;
     private TextView weatherCity;
+    private ImageView weatherIcon;
     private TextView weatherTemp;
     private TextView weatherDesc;
     private TextView weatherDetails;
@@ -230,6 +231,7 @@ public class MainActivity extends Activity {
         clockTime = null;
         clockDate = null;
         weatherCity = null;
+        weatherIcon = null;
         weatherTemp = null;
         weatherDesc = null;
         weatherDetails = null;
@@ -387,7 +389,8 @@ public class MainActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.addView(iconView(R.drawable.ic_weather, theme.textSecondary, 20));
+        weatherIcon = iconView(R.drawable.ic_weather, theme.textSecondary, 28);
+        head.addView(weatherIcon);
         weatherCity.setPadding(Ui.dp(this, 8), 0, 0, 0);
         head.addView(weatherCity);
         card.addView(head);
@@ -529,10 +532,27 @@ public class MainActivity extends Activity {
             return;
         }
         weatherTemp.setText(Math.round(w.temp) + "°");
+        if (weatherIcon != null) {
+            weatherIcon.setImageResource(weatherIconForCode(w.code));
+        }
         weatherDesc.setText(WeatherClient.describe(w.code));
         weatherDetails.setText(String.format(Locale.US,
                 Lang.t(this, "Влажность %d%%  ·  Ветер %.0f км/ч  ·  Давление %.0f гПа"),
                 w.humidity, w.wind, w.pressure));
+    }
+
+    /** Selects a matching weather glyph from the current WMO condition code. */
+    private int weatherIconForCode(int code) {
+        if (code == 0) return R.drawable.ic_wx_sun;
+        if (code <= 2) return R.drawable.ic_wx_partly;
+        if (code == 3) return R.drawable.ic_wx_cloud;
+        if (code == 45 || code == 48) return R.drawable.ic_wx_fog;
+        if (code >= 51 && code <= 67) return R.drawable.ic_wx_rain;
+        if (code >= 71 && code <= 77) return R.drawable.ic_wx_snow;
+        if (code >= 80 && code <= 82) return R.drawable.ic_wx_rain;
+        if (code >= 85 && code <= 86) return R.drawable.ic_wx_snow;
+        if (code >= 95) return R.drawable.ic_wx_storm;
+        return R.drawable.ic_weather;
     }
 
     /** Width of one grid cell in pixels, so the chosen number of columns fills the screen. */
