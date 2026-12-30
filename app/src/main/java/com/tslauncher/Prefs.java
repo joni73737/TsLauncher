@@ -10,13 +10,15 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Stores theme, weather cities and favourite apps. */
+/** Stores theme, weather cities, favourites, hidden apps and the app order. */
 final class Prefs {
     private static final String FILE = "ts_launcher";
     private static final String KEY_THEME = "theme";
     private static final String KEY_CITIES = "cities";
     private static final String KEY_CURRENT_CITY = "current_city";
     private static final String KEY_FAVORITES = "favorites";
+    private static final String KEY_HIDDEN = "hidden";
+    private static final String KEY_ORDER = "order";
 
     private final SharedPreferences sp;
 
@@ -74,17 +76,37 @@ final class Prefs {
     }
 
     List<String> getFavorites() {
+        return splitList(sp.getString(KEY_FAVORITES, ""));
+    }
+
+    void saveFavorites(List<String> packages) {
+        sp.edit().putString(KEY_FAVORITES, String.join(",", packages)).apply();
+    }
+
+    List<String> getHidden() {
+        return splitList(sp.getString(KEY_HIDDEN, ""));
+    }
+
+    void saveHidden(List<String> packages) {
+        sp.edit().putString(KEY_HIDDEN, String.join(",", packages)).apply();
+    }
+
+    /** Package names in the order chosen by the user. */
+    List<String> getOrder() {
+        return splitList(sp.getString(KEY_ORDER, ""));
+    }
+
+    void saveOrder(List<String> packages) {
+        sp.edit().putString(KEY_ORDER, String.join(",", packages)).apply();
+    }
+
+    private static List<String> splitList(String raw) {
         List<String> list = new ArrayList<>();
-        String raw = sp.getString(KEY_FAVORITES, "");
         for (String s : raw.split(",")) {
             if (!s.isEmpty()) {
                 list.add(s);
             }
         }
         return list;
-    }
-
-    void saveFavorites(List<String> packages) {
-        sp.edit().putString(KEY_FAVORITES, String.join(",", packages)).apply();
     }
 }

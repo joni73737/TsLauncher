@@ -3,8 +3,10 @@ package com.tslauncher;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -12,8 +14,8 @@ import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.KeyEvent;
-import android.view.ViewGroup;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.GridLayout;
 import android.widget.HorizontalScrollView;
@@ -51,6 +53,10 @@ public class MainActivity extends Activity {
 
     private Prefs prefs;
     private Theme theme;
+    private FrameLayout rootFrame;
+    private FrameLayout menuOverlay;
+    /** Package being moved with the D-pad, or null when not in move mode. */
+    private String movingPkg;
 
     private TextView clockTime;
     private TextView clockDate;
@@ -112,14 +118,57 @@ public class MainActivity extends Activity {
         bg.shutdownNow();
     }
 
-    /** The Menu and Settings keys on the remote open our settings screen. */
+    /** Home screen: Back does nothing here, so the launcher is never closed by accident. */
     @Override
-    public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_SETTINGS) {
+    public void onBackPressed() {
+        // intentionally empty
+    }
+
+    /**
+     * Handles the remote before the views do: the action menu, move mode and the
+     * Menu / Settings keys.
+     */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getAction() != KeyEvent.ACTION_DOWN) {
+            return super.dispatchKeyEvent(event);
+        }
+        int key = event.getKeyCode();
+        if (menuOverlay != null) {
+            if (key == KeyEvent.KEYCODE_BACK) {
+                hideMenu();
+                return true;
+            }
+            return super.dispatchKeyEvent(event);
+        }
+        if (movingPkg != null) {
+            switch (key) {
+                case KeyEvent.KEYCODE_DPAD_LEFT:
+                    moveMoving(-1);
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_RIGHT:
+                    moveMoving(1);
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_UP:
+                    moveMoving(-GRID_COLUMNS);
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_DOWN:
+                    moveMoving(GRID_COLUMNS);
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_CENTER:
+                case KeyEvent.KEYCODE_ENTER:
+                case KeyEvent.KEYCODE_BACK:
+                    endMove();
+                    return true;
+                default:
+                    break;
+            }
+        }
+        if (key == KeyEvent.KEYCODE_MENU || key == KeyEvent.KEYCODE_SETTINGS) {
             startActivity(new Intent(this, SettingsActivity.class));
             return true;
         }
-        return super.onKeyDown(keyCode, event);
+        return super.dispatchKeyEvent(event);
     }
 
     private void loadApps() {
@@ -139,12 +188,28 @@ public class MainActivity extends Activity {
                 apps.add(new AppInfo(pkg, ri.loadLabel(pm).toString(), ri.loadIcon(pm)));
             }
         }
-        Collections.sort(apps, (a, b) -> a.label.compareToIgnoreCase(b.label));
+        // Apps keep the order the user chose; new apps go to the end, sorted by name.
+        final List<String> order = prefs.getOrder();
+        Collections.sort(apps, (a, b) -> {
+            int ia = order.indexOf(a.pkg);
+            int ib = order.indexOf(b.pkg);
+            if (ia < 0 && ib < 0) {
+                return a.label.compareToIgnoreCase(b.label);
+            }
+            if (ia < 0) {
+                return 1;
+            }
+            if (ib < 0) {
+                return -1;
+            }
+            return ia - ib;
+        });
     }
 
     private void buildUi() {
-        FrameLayout root = new FrameLayout(this);
-        root.setBackground(theme.backdrop());
+        menuOverlay = null;
+        rootFrame = new FrameLayout(this);
+        rootFrame.setBackground(theme.backdrop());
 
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
@@ -169,9 +234,9 @@ public class MainActivity extends Activity {
 
         ScrollView scroll = new ScrollView(this);
         scroll.addView(column);
-        root.addView(scroll, new FrameLayout.LayoutParams(
+        rootFrame.addView(scroll, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        setContentView(root);
+        setContentView(rootFrame);
 
         fillFavorites();
         fillApps();
@@ -364,10 +429,11 @@ public class MainActivity extends Activity {
 
     private void fillFavorites() {
         favRow.removeAllViews();
+        List<String> hidden = prefs.getHidden();
         int shown = 0;
         for (String pkg : prefs.getFavorites()) {
             AppInfo app = findApp(pkg);
-            if (app == null) {
+            if (app == null || hidden.contains(pkg)) {
                 continue;
             }
             favRow.addView(createTile(app), tileParams());
@@ -375,7 +441,7 @@ public class MainActivity extends Activity {
         }
         if (shown == 0) {
             TextView hint = Ui.text(this,
-                    "Долго нажмите OK на приложении, чтобы добавить его сюда",
+                    "Нажмите OK на приложении, откройте меню и выберите «В избранное»",
                     15, theme.textSecondary, false);
             int p = Ui.dp(this, 8);
             hint.setPadding(p, p, p, p);
@@ -385,14 +451,30 @@ public class MainActivity extends Activity {
 
     private void fillApps() {
         appGrid.removeAllViews();
-        for (AppInfo app : apps) {
+        for (AppInfo app : visibleApps()) {
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
             lp.width = Ui.dp(this, 168);
             lp.height = Ui.dp(this, 150);
             int m = Ui.dp(this, 8);
             lp.setMargins(m, m, m, m);
-            appGrid.addView(createTile(app), lp);
+            View tile = createTile(app);
+            if (app.pkg.equals(movingPkg)) {
+                tile.setAlpha(0.5f);
+            }
+            appGrid.addView(tile, lp);
         }
+    }
+
+    /** Apps that are not hidden, in the order the user chose. */
+    private List<AppInfo> visibleApps() {
+        List<String> hidden = prefs.getHidden();
+        List<AppInfo> out = new ArrayList<>();
+        for (AppInfo app : apps) {
+            if (!hidden.contains(app.pkg)) {
+                out.add(app);
+            }
+        }
+        return out;
     }
 
     private LinearLayout.LayoutParams tileParams() {
@@ -424,14 +506,118 @@ public class MainActivity extends Activity {
         tile.addView(label, lp);
 
         Ui.makeFocusable(tile, this, () -> theme.surface(this, 18), theme.accent);
-        tile.setLongClickable(true);
-        tile.setOnClickListener(v -> launch(app.pkg));
-        tile.setOnLongClickListener(v -> {
-            toggleFavorite(app.pkg);
-            return true;
-        });
+        tile.setOnClickListener(v -> showMenu(app));
         return tile;
     }
+
+    // ---- Action menu (OK on an app) -------------------------------------------------
+
+    private void showMenu(final AppInfo app) {
+        hideMenu();
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        int p = Ui.dp(this, 16);
+        panel.setPadding(p, p, p, p);
+        panel.setBackground(Ui.box(this, panelColor(), 20));
+
+        panel.addView(Ui.text(this, app.label, 20, theme.text, true));
+        boolean isFavorite = prefs.getFavorites().contains(app.pkg);
+        View first = addMenuOption(panel, "Открыть", () -> launch(app.pkg));
+        addMenuOption(panel, isFavorite ? "Убрать из избранного" : "В избранное",
+                () -> toggleFavorite(app.pkg));
+        addMenuOption(panel, "Переместить", () -> startMove(app.pkg));
+        addMenuOption(panel, "Скрыть", () -> hideApp(app.pkg));
+        addMenuOption(panel, "Информация о приложении", () -> openAppInfo(app.pkg));
+        addMenuOption(panel, "Удалить", () -> uninstall(app.pkg));
+        addMenuOption(panel, "Отмена", null);
+
+        FrameLayout overlay = new FrameLayout(this);
+        overlay.setBackgroundColor(0xB3000000);
+        overlay.addView(panel, new FrameLayout.LayoutParams(
+                Ui.dp(this, 460), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        rootFrame.addView(overlay, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        menuOverlay = overlay;
+        first.requestFocus();
+    }
+
+    private void hideMenu() {
+        if (menuOverlay != null) {
+            rootFrame.removeView(menuOverlay);
+            menuOverlay = null;
+            if (appGrid != null && appGrid.getChildCount() > 0) {
+                appGrid.getChildAt(0).requestFocus();
+            }
+        }
+    }
+
+    private int panelColor() {
+        return theme.translucent ? 0xFF1C1C1E : (0xFF000000 | theme.card);
+    }
+
+    private View addMenuOption(LinearLayout panel, String label, final Runnable action) {
+        TextView t = Ui.text(this, label, 18, theme.text, false);
+        int pad = Ui.dp(this, 14);
+        t.setPadding(pad, pad, pad, pad);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, Ui.dp(this, 6), 0, 0);
+        t.setLayoutParams(lp);
+        Ui.makeFocusable(t, this, () -> theme.surface(this, 12), theme.accent);
+        t.setOnClickListener(v -> {
+            hideMenu();
+            if (action != null) {
+                action.run();
+            }
+        });
+        panel.addView(t);
+        return t;
+    }
+
+    // ---- Move mode -------------------------------------------------------------------
+
+    private void startMove(String pkg) {
+        movingPkg = pkg;
+        fillApps();
+        focusAppTile(indexOf(visibleApps(), pkg));
+        toast("Стрелками переместите приложение, OK — готово");
+    }
+
+    private void endMove() {
+        movingPkg = null;
+        fillApps();
+        fillFavorites();
+        focusAppTile(0);
+    }
+
+    private void moveMoving(int step) {
+        List<AppInfo> shown = visibleApps();
+        int from = indexOf(shown, movingPkg);
+        int to = from + step;
+        if (from < 0 || to < 0 || to >= shown.size()) {
+            return;
+        }
+        Collections.swap(apps, apps.indexOf(shown.get(from)), apps.indexOf(shown.get(to)));
+        saveOrder();
+        fillApps();
+        focusAppTile(to);
+    }
+
+    private void focusAppTile(int index) {
+        if (index >= 0 && index < appGrid.getChildCount()) {
+            appGrid.getChildAt(index).requestFocus();
+        }
+    }
+
+    private void saveOrder() {
+        List<String> pkgs = new ArrayList<>();
+        for (AppInfo app : apps) {
+            pkgs.add(app.pkg);
+        }
+        prefs.saveOrder(pkgs);
+    }
+
+    // ---- Actions ---------------------------------------------------------------------
 
     private void launch(String pkg) {
         PackageManager pm = getPackageManager();
@@ -440,7 +626,7 @@ public class MainActivity extends Activity {
             intent = pm.getLaunchIntentForPackage(pkg);
         }
         if (intent == null) {
-            Toast.makeText(this, "Это приложение нельзя открыть", Toast.LENGTH_SHORT).show();
+            toast("Это приложение нельзя открыть");
             return;
         }
         startActivity(intent);
@@ -449,13 +635,58 @@ public class MainActivity extends Activity {
     private void toggleFavorite(String pkg) {
         List<String> favs = new ArrayList<>(prefs.getFavorites());
         if (favs.remove(pkg)) {
-            Toast.makeText(this, "Убрано из избранного", Toast.LENGTH_SHORT).show();
+            toast("Убрано из избранного");
         } else {
             favs.add(pkg);
-            Toast.makeText(this, "Добавлено в избранное", Toast.LENGTH_SHORT).show();
+            toast("Добавлено в избранное");
         }
         prefs.saveFavorites(favs);
         fillFavorites();
+    }
+
+    private void hideApp(String pkg) {
+        List<String> hidden = new ArrayList<>(prefs.getHidden());
+        if (!hidden.contains(pkg)) {
+            hidden.add(pkg);
+        }
+        prefs.saveHidden(hidden);
+        fillApps();
+        fillFavorites();
+        toast("Скрыто. Вернуть можно в настройках");
+    }
+
+    private void openAppInfo(String pkg) {
+        startSafely(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:" + pkg)));
+    }
+
+    private void uninstall(String pkg) {
+        try {
+            ApplicationInfo info = getPackageManager().getApplicationInfo(pkg, 0);
+            if ((info.flags & ApplicationInfo.FLAG_SYSTEM) != 0) {
+                toast("Системное приложение нельзя удалить");
+                return;
+            }
+        } catch (PackageManager.NameNotFoundException e) {
+            return;
+        }
+        startSafely(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + pkg)));
+    }
+
+    private void openSettings(String action) {
+        startSafely(new Intent(action));
+    }
+
+    private void startSafely(Intent intent) {
+        try {
+            startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            toast("Этот раздел недоступен на вашей приставке");
+        }
+    }
+
+    private void toast(String text) {
+        Toast.makeText(this, text, Toast.LENGTH_SHORT).show();
     }
 
     private AppInfo findApp(String pkg) {
@@ -467,11 +698,12 @@ public class MainActivity extends Activity {
         return null;
     }
 
-    private void openSettings(String action) {
-        try {
-            startActivity(new Intent(action));
-        } catch (ActivityNotFoundException e) {
-            Toast.makeText(this, "Этот раздел недоступен на вашей приставке", Toast.LENGTH_SHORT).show();
+    private static int indexOf(List<AppInfo> list, String pkg) {
+        for (int i = 0; i < list.size(); i++) {
+            if (list.get(i).pkg.equals(pkg)) {
+                return i;
+            }
         }
+        return -1;
     }
 }

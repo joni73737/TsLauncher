@@ -1,6 +1,7 @@
 package com.tslauncher;
 
 import android.app.Activity;
+import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -11,6 +12,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -111,6 +113,15 @@ public class SettingsActivity extends Activity {
         results.setOrientation(LinearLayout.VERTICAL);
         content.addView(results);
 
+        // Hidden apps
+        List<String> hidden = prefs.getHidden();
+        if (!hidden.isEmpty()) {
+            content.addView(Ui.heading(this, "Скрытые приложения", theme.textSecondary));
+            for (String pkg : hidden) {
+                addOption(content, "Вернуть: " + labelOf(pkg), () -> unhide(pkg), null);
+            }
+        }
+
         addOption(content, "Закрыть", this::finish, null);
     }
 
@@ -201,6 +212,22 @@ public class SettingsActivity extends Activity {
         prefs.saveCities(list);
         prefs.setCurrentCityIndex(list.size() - 1);
         Toast.makeText(this, "Город добавлен", Toast.LENGTH_SHORT).show();
+        build();
+    }
+
+    private String labelOf(String pkg) {
+        try {
+            PackageManager pm = getPackageManager();
+            return pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString();
+        } catch (PackageManager.NameNotFoundException e) {
+            return pkg;
+        }
+    }
+
+    private void unhide(String pkg) {
+        List<String> hidden = new ArrayList<>(prefs.getHidden());
+        hidden.remove(pkg);
+        prefs.saveHidden(hidden);
         build();
     }
 }
