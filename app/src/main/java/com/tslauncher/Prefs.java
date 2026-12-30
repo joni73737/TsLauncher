@@ -22,6 +22,7 @@ final class Prefs {
     private static final String KEY_GRID = "grid";
     private static final String KEY_WALLPAPER = "wallpaper";
     private static final String KEY_WALLPAPER_URI = "wallpaper_uri";
+    private static final String KEY_HIDDEN_WIDGETS = "hidden_widgets";
 
     private final SharedPreferences sp;
 
@@ -127,6 +128,25 @@ final class Prefs {
 
     void setWallpaperUri(String uri) {
         sp.edit().putString(KEY_WALLPAPER_URI, uri).apply();
+    }
+
+    /** Widget keys: "clock", "weather" or "cleaner". */
+    boolean isWidgetVisible(String key) {
+        return !getHiddenWidgets().contains(key);
+    }
+
+    void setWidgetVisible(String key, boolean visible) {
+        List<String> hidden = new ArrayList<>(getHiddenWidgets());
+        if (visible) {
+            hidden.remove(key);
+        } else if (!hidden.contains(key)) {
+            hidden.add(key);
+        }
+        sp.edit().putString(KEY_HIDDEN_WIDGETS, String.join(",", hidden)).apply();
+    }
+
+    private List<String> getHiddenWidgets() {
+        return splitList(sp.getString(KEY_HIDDEN_WIDGETS, ""));
     }
 
     private static List<String> splitList(String raw) {

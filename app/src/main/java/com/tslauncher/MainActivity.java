@@ -293,12 +293,19 @@ public class MainActivity extends Activity {
         return v;
     }
 
+    /** Shows only the widgets that are switched on in settings. */
     private View buildWidgets() {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        row.addView(buildClockCard(), cardParams(1f));
-        row.addView(buildWeatherCard(), cardParams(1.6f));
-        row.addView(buildCleanerCard(), cardParams(1f));
+        if (prefs.isWidgetVisible("clock")) {
+            row.addView(buildClockCard(), cardParams(1f));
+        }
+        if (prefs.isWidgetVisible("weather")) {
+            row.addView(buildWeatherCard(), cardParams(1.6f));
+        }
+        if (prefs.isWidgetVisible("cleaner")) {
+            row.addView(buildCleanerCard(), cardParams(1f));
+        }
         return row;
     }
 

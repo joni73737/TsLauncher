@@ -118,6 +118,15 @@ public class SettingsActivity extends Activity {
         results.setOrientation(LinearLayout.VERTICAL);
         content.addView(results);
 
+        // Widgets on the home screen
+        content.addView(Ui.heading(this, "Виджеты на главном экране", theme.textSecondary));
+        addOption(content, mark(prefs.isWidgetVisible("clock"), "Часы"),
+                () -> toggleWidget("clock"), null);
+        addOption(content, mark(prefs.isWidgetVisible("weather"), "Погода"),
+                () -> toggleWidget("weather"), null);
+        addOption(content, mark(prefs.isWidgetVisible("cleaner"), "Очистка и ускорение"),
+                () -> toggleWidget("cleaner"), null);
+
         // Grid size
         content.addView(Ui.heading(this, "Сетка приложений", theme.textSecondary));
         int cols = prefs.getGrid();
@@ -288,5 +297,10 @@ public class SettingsActivity extends Activity {
             prefs.setWallpaperUri(uri.toString());
             setWallpaper("custom");
         }
+    }
+
+    private void toggleWidget(String key) {
+        prefs.setWidgetVisible(key, !prefs.isWidgetVisible(key));
+        build();
     }
 }
