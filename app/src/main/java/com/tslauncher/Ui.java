@@ -1,0 +1,62 @@
+package com.tslauncher;
+
+import android.content.Context;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.util.TypedValue;
+import android.view.View;
+import android.widget.TextView;
+
+/** Small helpers for building views in code. */
+final class Ui {
+    private Ui() {
+    }
+
+    static int dp(Context c, float value) {
+        return Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, value, c.getResources().getDisplayMetrics()));
+    }
+
+    static GradientDrawable box(Context c, int color, float radiusDp) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(dp(c, radiusDp));
+        return g;
+    }
+
+    static TextView text(Context c, String s, float sp, int color, boolean bold) {
+        TextView t = new TextView(c);
+        t.setText(s);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setTextColor(color);
+        if (bold) {
+            t.setTypeface(null, Typeface.BOLD);
+        }
+        return t;
+    }
+
+    static TextView heading(Context c, String s, int color) {
+        TextView t = text(c, s, 18, color, true);
+        t.setPadding(0, dp(c, 28), 0, dp(c, 8));
+        return t;
+    }
+
+    /**
+     * Makes a view reachable with the D-pad: shows a coloured border and a slight zoom
+     * when it has focus.
+     */
+    static void makeFocusable(final View v, final Context c, final int fill,
+                              final float radiusDp, final int stroke) {
+        v.setFocusable(true);
+        v.setBackground(box(c, fill, radiusDp));
+        v.setOnFocusChangeListener((view, hasFocus) -> {
+            GradientDrawable g = box(c, fill, radiusDp);
+            if (hasFocus) {
+                g.setStroke(dp(c, 3), stroke);
+            }
+            view.setBackground(g);
+            float scale = hasFocus ? 1.05f : 1f;
+            view.animate().scaleX(scale).scaleY(scale).setDuration(120).start();
+        });
+    }
+}
