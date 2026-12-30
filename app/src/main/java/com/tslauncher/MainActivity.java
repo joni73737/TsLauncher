@@ -514,7 +514,7 @@ public class MainActivity extends Activity {
         }
         if (shown == 0) {
             TextView hint = Ui.text(this,
-                    "Нажмите OK на приложении, откройте меню и выберите «В избранное»",
+                    "Долгое нажатие OK на приложении откроет меню, там можно добавить его сюда",
                     15, theme.textSecondary, false);
             int p = Ui.dp(this, 8);
             hint.setPadding(p, p, p, p);
@@ -579,7 +579,13 @@ public class MainActivity extends Activity {
         tile.addView(label, lp);
 
         Ui.makeFocusable(tile, this, () -> theme.surface(this, 18), theme.accent);
-        tile.setOnClickListener(v -> showMenu(app));
+        // Short OK opens the app; long OK opens the menu (move, hide, favourite, info, uninstall).
+        tile.setOnClickListener(v -> launch(app.pkg));
+        tile.setLongClickable(true);
+        tile.setOnLongClickListener(v -> {
+            showMenu(app);
+            return true;
+        });
         return tile;
     }
 
