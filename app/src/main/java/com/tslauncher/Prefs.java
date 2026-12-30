@@ -19,6 +19,9 @@ final class Prefs {
     private static final String KEY_FAVORITES = "favorites";
     private static final String KEY_HIDDEN = "hidden";
     private static final String KEY_ORDER = "order";
+    private static final String KEY_GRID = "grid";
+    private static final String KEY_WALLPAPER = "wallpaper";
+    private static final String KEY_WALLPAPER_URI = "wallpaper_uri";
 
     private final SharedPreferences sp;
 
@@ -98,6 +101,32 @@ final class Prefs {
 
     void saveOrder(List<String> packages) {
         sp.edit().putString(KEY_ORDER, String.join(",", packages)).apply();
+    }
+
+    /** Apps per row: 4, 5 or 6. */
+    int getGrid() {
+        return sp.getInt(KEY_GRID, 5);
+    }
+
+    void setGrid(int columns) {
+        sp.edit().putInt(KEY_GRID, columns).apply();
+    }
+
+    /** "theme", "grad0".."grad2" or "custom". */
+    String getWallpaper() {
+        return sp.getString(KEY_WALLPAPER, "theme");
+    }
+
+    void setWallpaper(String value) {
+        sp.edit().putString(KEY_WALLPAPER, value).apply();
+    }
+
+    String getWallpaperUri() {
+        return sp.getString(KEY_WALLPAPER_URI, null);
+    }
+
+    void setWallpaperUri(String uri) {
+        sp.edit().putString(KEY_WALLPAPER_URI, uri).apply();
     }
 
     private static List<String> splitList(String raw) {

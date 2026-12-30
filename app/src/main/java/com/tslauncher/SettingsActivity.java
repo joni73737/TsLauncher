@@ -1,6 +1,9 @@
 package com.tslauncher;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.Handler;
@@ -28,6 +31,8 @@ public class SettingsActivity extends Activity {
     private LinearLayout content;
     private EditText search;
     private LinearLayout results;
+
+    private static final int REQ_PICK_IMAGE = 1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -112,6 +117,22 @@ public class SettingsActivity extends Activity {
         results = new LinearLayout(this);
         results.setOrientation(LinearLayout.VERTICAL);
         content.addView(results);
+
+        // Grid size
+        content.addView(Ui.heading(this, "Сетка приложений", theme.textSecondary));
+        int cols = prefs.getGrid();
+        addOption(content, mark(cols == 4, "4 в ряд"), () -> setGrid(4), null);
+        addOption(content, mark(cols == 5, "5 в ряд"), () -> setGrid(5), null);
+        addOption(content, mark(cols == 6, "6 в ряд"), () -> setGrid(6), null);
+
+        // Wallpaper
+        content.addView(Ui.heading(this, "Обои", theme.textSecondary));
+        String wp = prefs.getWallpaper();
+        addOption(content, mark("theme".equals(wp), "Из темы"), () -> setWallpaper("theme"), null);
+        addOption(content, mark("grad0".equals(wp), "Градиент 1"), () -> setWallpaper("grad0"), null);
+        addOption(content, mark("grad1".equals(wp), "Градиент 2"), () -> setWallpaper("grad1"), null);
+        addOption(content, mark("grad2".equals(wp), "Градиент 3"), () -> setWallpaper("grad2"), null);
+        addOption(content, mark("custom".equals(wp), "Своё изображение"), this::pickImage, null);
 
         // Hidden apps
         List<String> hidden = prefs.getHidden();
@@ -229,5 +250,43 @@ public class SettingsActivity extends Activity {
         hidden.remove(pkg);
         prefs.saveHidden(hidden);
         build();
+    }
+
+    private void setGrid(int columns) {
+        prefs.setGrid(columns);
+        build();
+    }
+
+    private void setWallpaper(String value) {
+        prefs.setWallpaper(value);
+        build();
+    }
+
+    private void pickImage() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.setType("image/*");
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            startActivityForResult(i, REQ_PICK_IMAGE);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, "Выбор изображений недоступен на приставке", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_PICK_IMAGE && resultCode == RESULT_OK
+                && data != null && data.getData() != null) {
+            Uri uri = data.getData();
+            try {
+                getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (SecurityException ignored) {
+                // Some providers do not allow persistent access; the image still works for this session.
+            }
+            prefs.setWallpaperUri(uri.toString());
+            setWallpaper("custom");
+        }
     }
 }

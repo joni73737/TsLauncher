@@ -1,6 +1,10 @@
 package com.tslauncher;
 
 import android.app.Activity;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.GradientDrawable;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
@@ -25,6 +29,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.InputStream;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -39,10 +44,15 @@ import java.util.concurrent.Executors;
 /** The home screen: clock, weather, cleaner, favourites and the app grid. */
 public class MainActivity extends Activity {
 
-    /** Apps per row in the grid. Will become a user setting (4, 5 or 6) later. */
-    private static final int GRID_COLUMNS = 5;
     private static final long WEATHER_INTERVAL_MS = 10 * 60 * 1000L;
     private static final long CLOCK_INTERVAL_MS = 15 * 1000L;
+
+    /** Wallpaper presets, chosen in settings as "grad0", "grad1" or "grad2". */
+    private static final int[][] WALLPAPER_GRADIENTS = {
+            {0xFF3A0CA3, 0xFF7B2CBF, 0xFFE85D75},
+            {0xFF0F2027, 0xFF203A43, 0xFF2C5364},
+            {0xFF134E5E, 0xFF71B280}
+    };
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService bg = Executors.newSingleThreadExecutor();
@@ -150,10 +160,10 @@ public class MainActivity extends Activity {
                     moveMoving(1);
                     return true;
                 case KeyEvent.KEYCODE_DPAD_UP:
-                    moveMoving(-GRID_COLUMNS);
+                    moveMoving(-prefs.getGrid());
                     return true;
                 case KeyEvent.KEYCODE_DPAD_DOWN:
-                    moveMoving(GRID_COLUMNS);
+                    moveMoving(prefs.getGrid());
                     return true;
                 case KeyEvent.KEYCODE_DPAD_CENTER:
                 case KeyEvent.KEYCODE_ENTER:
@@ -209,7 +219,7 @@ public class MainActivity extends Activity {
     private void buildUi() {
         menuOverlay = null;
         rootFrame = new FrameLayout(this);
-        rootFrame.setBackground(theme.backdrop());
+        applyWallpaper();
 
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
@@ -229,7 +239,7 @@ public class MainActivity extends Activity {
 
         column.addView(Ui.heading(this, "Все приложения", theme.textSecondary));
         appGrid = new GridLayout(this);
-        appGrid.setColumnCount(GRID_COLUMNS);
+        appGrid.setColumnCount(prefs.getGrid());
         column.addView(appGrid);
 
         ScrollView scroll = new ScrollView(this);
@@ -443,6 +453,47 @@ public class MainActivity extends Activity {
                 w.humidity, w.wind, w.pressure));
     }
 
+    /** Width of one grid cell in pixels, so the chosen number of columns fills the screen. */
+    private int cellWidth() {
+        int usable = getResources().getDisplayMetrics().widthPixels - 2 * Ui.dp(this, 40);
+        return usable / prefs.getGrid() - 2 * Ui.dp(this, 8);
+    }
+
+    /** Applies the chosen wallpaper: theme background, a gradient preset or the user's image. */
+    private void applyWallpaper() {
+        String wp = prefs.getWallpaper();
+        if ("custom".equals(wp) && prefs.getWallpaperUri() != null) {
+            final String uri = prefs.getWallpaperUri();
+            bg.execute(() -> {
+                final Bitmap bitmap = loadBitmap(uri);
+                if (bitmap != null) {
+                    ui.post(() -> rootFrame.setBackground(new BitmapDrawable(getResources(), bitmap)));
+                }
+            });
+            rootFrame.setBackground(theme.backdrop());
+            return;
+        }
+        for (int i = 0; i < WALLPAPER_GRADIENTS.length; i++) {
+            if (wp.equals("grad" + i)) {
+                rootFrame.setBackground(new GradientDrawable(
+                        GradientDrawable.Orientation.TL_BR, WALLPAPER_GRADIENTS[i]));
+                return;
+            }
+        }
+        rootFrame.setBackground(theme.backdrop());
+    }
+
+    /** Decodes the user's image at reduced size, so it fits in memory on a TV box. */
+    private Bitmap loadBitmap(String uri) {
+        try (InputStream in = getContentResolver().openInputStream(Uri.parse(uri))) {
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inSampleSize = 2;
+            return BitmapFactory.decodeStream(in, null, opts);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private void updateClock() {
         Date now = new Date();
         clockTime.setText(timeFormat.format(now));
@@ -475,7 +526,7 @@ public class MainActivity extends Activity {
         appGrid.removeAllViews();
         for (AppInfo app : visibleApps()) {
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
-            lp.width = Ui.dp(this, 168);
+            lp.width = cellWidth();
             lp.height = Ui.dp(this, 150);
             int m = Ui.dp(this, 8);
             lp.setMargins(m, m, m, m);
@@ -544,14 +595,14 @@ public class MainActivity extends Activity {
 
         panel.addView(Ui.text(this, app.label, 20, theme.text, true));
         boolean isFavorite = prefs.getFavorites().contains(app.pkg);
-        View first = addMenuOption(panel, "Открыть", () -> launch(app.pkg));
-        addMenuOption(panel, isFavorite ? "Убрать из избранного" : "В избранное",
-                () -> toggleFavorite(app.pkg));
-        addMenuOption(panel, "Переместить", () -> startMove(app.pkg));
-        addMenuOption(panel, "Скрыть", () -> hideApp(app.pkg));
-        addMenuOption(panel, "Информация о приложении", () -> openAppInfo(app.pkg));
-        addMenuOption(panel, "Удалить", () -> uninstall(app.pkg));
-        addMenuOption(panel, "Отмена", null);
+        View first = addMenuOption(panel, R.drawable.ic_play, "Открыть", () -> launch(app.pkg));
+        addMenuOption(panel, isFavorite ? R.drawable.ic_star : R.drawable.ic_star_outline,
+                isFavorite ? "Убрать из избранного" : "В избранное", () -> toggleFavorite(app.pkg));
+        addMenuOption(panel, R.drawable.ic_move, "Переместить", () -> startMove(app.pkg));
+        addMenuOption(panel, R.drawable.ic_hide, "Скрыть", () -> hideApp(app.pkg));
+        addMenuOption(panel, R.drawable.ic_info, "Информация о приложении", () -> openAppInfo(app.pkg));
+        addMenuOption(panel, R.drawable.ic_delete, "Удалить", () -> uninstall(app.pkg));
+        addMenuOption(panel, 0, "Отмена", null);
 
         FrameLayout overlay = new FrameLayout(this);
         overlay.setBackgroundColor(0xB3000000);
@@ -577,23 +628,32 @@ public class MainActivity extends Activity {
         return theme.translucent ? 0xFF1C1C1E : (0xFF000000 | theme.card);
     }
 
-    private View addMenuOption(LinearLayout panel, String label, final Runnable action) {
-        TextView t = Ui.text(this, label, 18, theme.text, false);
+    /** One row of the action menu: an optional icon and a label. */
+    private View addMenuOption(LinearLayout panel, int iconRes, String label, final Runnable action) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
         int pad = Ui.dp(this, 14);
-        t.setPadding(pad, pad, pad, pad);
+        row.setPadding(pad, pad, pad, pad);
+        if (iconRes != 0) {
+            row.addView(iconView(iconRes, theme.text, 24));
+        }
+        TextView t = Ui.text(this, label, 18, theme.text, false);
+        t.setPadding(iconRes != 0 ? Ui.dp(this, 14) : 0, 0, 0, 0);
+        row.addView(t);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(0, Ui.dp(this, 6), 0, 0);
-        t.setLayoutParams(lp);
-        Ui.makeFocusable(t, this, () -> theme.surface(this, 12), theme.accent);
-        t.setOnClickListener(v -> {
+        row.setLayoutParams(lp);
+        Ui.makeFocusable(row, this, () -> theme.surface(this, 12), theme.accent);
+        row.setOnClickListener(v -> {
             hideMenu();
             if (action != null) {
                 action.run();
             }
         });
-        panel.addView(t);
-        return t;
+        panel.addView(row);
+        return row;
     }
 
     // ---- Move mode -------------------------------------------------------------------
