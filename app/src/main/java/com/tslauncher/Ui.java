@@ -1,10 +1,12 @@
 package com.tslauncher;
 
 import android.content.Context;
+import android.graphics.Outline;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
 import android.view.View;
+import android.view.ViewOutlineProvider;
 import android.widget.TextView;
 
 import java.util.function.Supplier;
@@ -43,6 +45,17 @@ final class Ui {
         return t;
     }
 
+    /** Clips a view to a rounded rectangle, so an image fills a rounded tile. */
+    static void roundClip(View v, final float radiusPx) {
+        v.setClipToOutline(true);
+        v.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radiusPx);
+            }
+        });
+    }
+
     /**
      * Makes a view reachable with the D-pad: it shows a coloured border and zooms slightly
      * when focused. {@code resting} builds the normal background (called again on each focus change).
@@ -57,7 +70,7 @@ final class Ui {
                 g.setStroke(dp(c, 3), stroke);
             }
             view.setBackground(g);
-            float scale = hasFocus ? 1.05f : 1f;
+            float scale = hasFocus ? 1.1f : 1f;
             view.animate().scaleX(scale).scaleY(scale).setDuration(120).start();
         });
     }

@@ -536,7 +536,7 @@ public class MainActivity extends Activity {
         for (AppInfo app : visibleApps()) {
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
             lp.width = cellWidth();
-            lp.height = Ui.dp(this, 150);
+            lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
             int m = Ui.dp(this, 8);
             lp.setMargins(m, m, m, m);
             View tile = createTile(app);
@@ -561,37 +561,49 @@ public class MainActivity extends Activity {
 
     private LinearLayout.LayoutParams tileParams() {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                Ui.dp(this, 168), Ui.dp(this, 150));
+                Ui.dp(this, 168), ViewGroup.LayoutParams.WRAP_CONTENT);
         int m = Ui.dp(this, 8);
         lp.setMargins(m, m, m, m);
         return lp;
     }
 
+    /** App tile: a large rounded icon that fills the tile, with the name below it. */
     private View createTile(AppInfo app) {
         LinearLayout tile = new LinearLayout(this);
         tile.setOrientation(LinearLayout.VERTICAL);
-        tile.setGravity(Gravity.CENTER);
-        int p = Ui.dp(this, 12);
-        tile.setPadding(p, p, p, p);
+        tile.setGravity(Gravity.CENTER_HORIZONTAL);
 
-        ImageView icon = new ImageView(this);
-        icon.setImageDrawable(app.icon);
-        tile.addView(icon, new LinearLayout.LayoutParams(Ui.dp(this, 72), Ui.dp(this, 72)));
+        final IconPack.Entry pack = IconPack.forLabel(app.label);
+        final int radius = Ui.dp(this, 26);
+        ImageView art = new ImageView(this);
+        if (pack != null) {
+            art.setImageResource(pack.glyph);
+            art.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            int p = Ui.dp(this, 30);
+            art.setPadding(p, p, p, p);
+        } else {
+            art.setImageDrawable(app.icon);
+            art.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        }
+        Ui.roundClip(art, radius);
+        tile.addView(art, new LinearLayout.LayoutParams(Ui.dp(this, 128), Ui.dp(this, 128)));
 
-        TextView label = Ui.text(this, app.label, 14, theme.text, false);
+        TextView label = Ui.text(this, app.label, 15, theme.text, false);
         label.setSingleLine(true);
         label.setEllipsize(TextUtils.TruncateAt.END);
         label.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = Ui.dp(this, 8);
+        lp.topMargin = Ui.dp(this, 10);
         tile.addView(label, lp);
 
-        Ui.makeFocusable(tile, this, () -> theme.surface(this, 18), theme.accent);
-        // Short OK opens the app; long OK opens the menu (move, hide, favourite, info, uninstall).
-        tile.setOnClickListener(v -> launch(app.pkg));
-        tile.setLongClickable(true);
-        tile.setOnLongClickListener(v -> {
+        Ui.makeFocusable(art, this,
+                () -> pack != null ? Ui.box(this, pack.color, 26) : theme.surface(this, 26),
+                theme.accent);
+        // Short OK opens the app; long OK opens the action menu.
+        art.setOnClickListener(v -> launch(app.pkg));
+        art.setLongClickable(true);
+        art.setOnLongClickListener(v -> {
             showMenu(app);
             return true;
         });
