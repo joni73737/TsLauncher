@@ -6,6 +6,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -87,11 +88,11 @@ public class WeatherActivity extends Activity {
                 String text = LocalDate.parse(d.date).format(fmt);
                 label = Character.toUpperCase(text.charAt(0)) + text.substring(1);
             }
-            list.addView(dayRow(label, WeatherClient.describe(d.code), d.rain, d.tmin, d.tmax));
+            list.addView(dayRow(label, d.code, d.rain, d.tmin, d.tmax));
         }
     }
 
-    private LinearLayout dayRow(String day, String description, int rain, double tmin, double tmax) {
+    private LinearLayout dayRow(String day, int code, int rain, double tmin, double tmax) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -105,11 +106,36 @@ public class WeatherActivity extends Activity {
         Ui.makeFocusable(row, this, () -> theme.surface(this, 16), theme.accent);
 
         row.addView(Ui.text(this, day, 18, theme.text, true), weight(2.6f));
-        row.addView(Ui.text(this, description, 16, theme.textSecondary, false), weight(2.2f));
+        LinearLayout condition = new LinearLayout(this);
+        condition.setOrientation(LinearLayout.HORIZONTAL);
+        condition.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(iconFor(code));
+        icon.setColorFilter(theme.text);
+        icon.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30)));
+        condition.addView(icon);
+        TextView description = Ui.text(this, WeatherClient.describe(code), 16, theme.textSecondary, false);
+        description.setPadding(Ui.dp(this, 12), 0, 0, 0);
+        condition.addView(description);
+        row.addView(condition, weight(2.2f));
         String rainText = rain < 0 ? "" : Lang.t(this, "Осадки") + " " + rain + "%";
         row.addView(Ui.text(this, rainText, 15, theme.textSecondary, false), weight(1.8f));
         row.addView(Ui.text(this, Math.round(tmax) + "° / " + Math.round(tmin) + "°", 20, theme.text, true), weight(1.6f));
         return row;
+    }
+
+    /** Small condition icon for a WMO weather code. */
+    private static int iconFor(int code) {
+        if (code == 0) return R.drawable.ic_wx_sun;
+        if (code <= 2) return R.drawable.ic_wx_partly;
+        if (code == 3) return R.drawable.ic_wx_cloud;
+        if (code == 45 || code == 48) return R.drawable.ic_wx_fog;
+        if (code >= 51 && code <= 67) return R.drawable.ic_wx_rain;
+        if (code >= 71 && code <= 77) return R.drawable.ic_wx_snow;
+        if (code >= 80 && code <= 82) return R.drawable.ic_wx_rain;
+        if (code >= 85 && code <= 86) return R.drawable.ic_wx_snow;
+        if (code >= 95) return R.drawable.ic_wx_storm;
+        return R.drawable.ic_wx_cloud;
     }
 
     private LinearLayout.LayoutParams weight(float w) {
