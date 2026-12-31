@@ -54,7 +54,6 @@ public class SettingsActivity extends Activity {
     private EditText search;
     private LinearLayout results;
     /** Index in Prefs.ONLINE_WALLPAPERS of the picture shown as preview. */
-    private int wallpaperTab = 0;
 
     private static final int REQ_PICK_IMAGE = 1;
     private static final int REQ_BACKUP = 2;
@@ -414,15 +413,65 @@ public class SettingsActivity extends Activity {
         }
     }
 
+    /** Wallpaper categories loaded from Commons: the chosen one, and its pictures page by page. */
+    private int wallpaperCategory = 0;
+    private final java.util.Map<Integer, java.util.List<Wallpapers.Pic>> wallpaperPics = new java.util.HashMap<>();
+    private final java.util.Map<Integer, String> wallpaperNext = new java.util.HashMap<>();
+    private final java.util.Set<Integer> wallpaperLoading = new java.util.HashSet<>();
+    private final java.util.Set<Integer> wallpaperFailed = new java.util.HashSet<>();
+
     private void buildWallpaper() {
         String wp = prefs.getWallpaper();
-        // Categories from Wikimedia Commons: a heading with a count, then a row of pictures.
-        for (Wallpapers.Category cat : Wallpapers.CATEGORIES) {
-            content.addView(wallpaperHeader(Lang.t(this, cat.title), cat.pics.length));
-            content.addView(wallpaperRow(cat, wp), new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // Category row: the chosen category is highlighted, the rest are one tap away.
+        LinearLayout chips = new LinearLayout(this);
+        chips.setOrientation(LinearLayout.HORIZONTAL);
+        for (int i = 0; i < Wallpapers.CATEGORIES.length; i++) {
+            chips.addView(wallpaperChip(i));
         }
-        content.addView(wallpaperHeader(Lang.t(this, "Другое"), -1));
+        HorizontalScrollView chipScroll = new HorizontalScrollView(this);
+        chipScroll.setHorizontalScrollBarEnabled(false);
+        chipScroll.addView(chips);
+        content.addView(chipScroll, matchWrap());
+
+        final int cat = wallpaperCategory;
+        java.util.List<Wallpapers.Pic> pics = wallpaperPics.get(cat);
+        if (pics == null && !wallpaperLoading.contains(cat)) {
+            loadWallpaperPage(cat, null);
+        }
+
+        // Pictures in a grid of three per row, sized from this screen.
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        int cardArea = dm.widthPixels - Ui.dp(this, 96 + 24) - navWidth() - Ui.dp(this, 64);
+        int cardWidth = cardArea / 3 - Ui.dp(this, 20);
+        if (pics != null) {
+            GridLayout grid = new GridLayout(this);
+            grid.setColumnCount(3);
+            for (Wallpapers.Pic pic : pics) {
+                GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+                int m = Ui.dp(this, 10);
+                lp.setMargins(m, m, m, m);
+                grid.addView(wallpaperCard(pic, wp, cardWidth), lp);
+            }
+            content.addView(grid, matchWrap());
+        }
+
+        if (wallpaperLoading.contains(cat)) {
+            hintLine(content, Lang.t(this, "Загрузка картинок…"));
+        } else if (wallpaperFailed.contains(cat)) {
+            hintLine(content, Lang.t(this, "Не удалось загрузить картинки. Проверьте подключение к интернету."));
+            addOption(content, Lang.t(this, "Повторить"), () -> {
+                wallpaperPics.remove(cat);
+                wallpaperFailed.remove(cat);
+                build();
+            }, null);
+        } else if (pics != null && pics.isEmpty()) {
+            hintLine(content, Lang.t(this, "В этой категории пока нет картинок."));
+        } else if (wallpaperNext.get(cat) != null) {
+            addOption(content, Lang.t(this, "Загрузить ещё"), () -> loadWallpaperPage(cat, wallpaperNext.get(cat)), null);
+        }
+
+        content.addView(sectionLabel("Другое"));
         addOption(content, mark("theme".equals(wp), Lang.t(this, "Из темы")), () -> setWallpaper("theme"), null);
         addOption(content, mark("grad0".equals(wp), Lang.t(this, "Градиент 1")), () -> setWallpaper("grad0"), null);
         addOption(content, mark("grad1".equals(wp), Lang.t(this, "Градиент 2")), () -> setWallpaper("grad1"), null);
@@ -430,64 +479,57 @@ public class SettingsActivity extends Activity {
         addOption(content, mark("custom".equals(wp), Lang.t(this, "Своё изображение")), this::pickImage, null);
     }
 
-    private void addWallpaperTab(LinearLayout parent, String label, final int index) {
-        boolean selected = wallpaperTab == index;
-        // Same look as the left menu: the open tab has a light backdrop and bold text.
-        TextView t = Ui.text(this, label, 18, theme.text, selected);
+    private View wallpaperChip(final int index) {
+        final boolean selected = wallpaperCategory == index;
+        TextView t = Ui.text(this, Lang.t(this, Wallpapers.CATEGORIES[index][0]), 18, theme.text, selected);
         int p = Ui.dp(this, 14);
         t.setPadding(p, p, p, p);
-        t.setGravity(Gravity.CENTER);
         Ui.makeFocusable(t, this, () -> Ui.box(this, selected ? 0x33FFFFFF : 0x00000000, 14), theme.accent);
         t.setOnClickListener(v -> {
-            wallpaperTab = index;
+            wallpaperCategory = index;
             build();
         });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         int m = Ui.dp(this, 6);
         lp.setMargins(m, m, m, m);
-        parent.addView(t, lp);
+        t.setLayoutParams(lp);
+        return t;
     }
 
-    /** Category heading with a count badge (count below 0 hides the badge). */
-    private View wallpaperHeader(String title, int count) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, Ui.dp(this, 22), 0, Ui.dp(this, 10));
-        row.addView(Ui.text(this, title, 20, theme.text, true),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        if (count >= 0) {
-            TextView badge = Ui.text(this, String.valueOf(count), 14, theme.textSecondary, false);
-            int bp = Ui.dp(this, 10);
-            badge.setPadding(bp, Ui.dp(this, 4), bp, Ui.dp(this, 4));
-            badge.setBackground(theme.surface(this, 12));
-            row.addView(badge);
+    /** Reads one page of a category in the background; the screen is rebuilt when it arrives. */
+    private void loadWallpaperPage(final int cat, final String token) {
+        if (!wallpaperLoading.add(cat)) {
+            return;
         }
-        return row;
-    }
-
-    /** A horizontally scrolling row of picture cards. */
-    private View wallpaperRow(Wallpapers.Category cat, String current) {
-        HorizontalScrollView scroll = new HorizontalScrollView(this);
-        scroll.setHorizontalScrollBarEnabled(false);
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        for (Wallpapers.Pic pic : cat.pics) {
-            row.addView(wallpaperCard(pic, current));
-        }
-        scroll.addView(row);
-        return scroll;
+        final String name = Wallpapers.CATEGORIES[cat][1];
+        bg.execute(() -> {
+            final Wallpapers.Page page = Wallpapers.fetchPage(name, token);
+            ui.post(() -> {
+                wallpaperLoading.remove(cat);
+                java.util.List<Wallpapers.Pic> list = wallpaperPics.get(cat);
+                if (token == null || list == null) {
+                    list = new java.util.ArrayList<>();
+                }
+                list.addAll(page.pics);
+                wallpaperPics.put(cat, list);
+                wallpaperNext.put(cat, page.next);
+                if (page.failed) {
+                    wallpaperFailed.add(cat);
+                }
+                if ("wallpaper".equals(section) && wallpaperCategory == cat) {
+                    build();
+                }
+            });
+        });
     }
 
     /** One picture card: thumbnail, caption and an "Active" badge on the current wallpaper. */
-    private View wallpaperCard(final Wallpapers.Pic pic, String current) {
-        final boolean local = pic.local != null;
-        final String thumbUrl = local ? "" : Wallpapers.commonsUrl(pic.file, 480);
-        final String value = local
-                ? Prefs.LOCAL_PREFIX + pic.local
-                : Prefs.ONLINE_PREFIX + Wallpapers.commonsUrl(pic.file, 1920);
+    private View wallpaperCard(final Wallpapers.Pic pic, String current, int width) {
+        final String thumbUrl = Wallpapers.commonsUrl(pic.file, 480);
+        final String value = Prefs.ONLINE_PREFIX + Wallpapers.commonsUrl(pic.file, 1920);
         final boolean active = value.equals(current);
-        int width = Ui.dp(this, 260);
+        int height = width * 9 / 16;
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -497,8 +539,7 @@ public class SettingsActivity extends Activity {
         img.setScaleType(ImageView.ScaleType.CENTER_CROP);
         img.setBackground(theme.surface(this, 16));
         Ui.roundClip(img, Ui.dp(this, 16));
-        frame.addView(img, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 150)));
+        frame.addView(img, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height));
         if (active) {
             TextView badge = Ui.text(this, Lang.t(this, "Активно"), 14, 0xFFFFFFFF, true);
             int bp = Ui.dp(this, 10);
@@ -515,7 +556,7 @@ public class SettingsActivity extends Activity {
         }
         card.addView(frame, new LinearLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView caption = Ui.text(this, pic.title, 18, theme.text, false);
+        TextView caption = Ui.text(this, pic.title, 16, theme.text, false);
         caption.setSingleLine(true);
         caption.setEllipsize(TextUtils.TruncateAt.END);
         caption.setPadding(Ui.dp(this, 4), Ui.dp(this, 8), Ui.dp(this, 4), 0);
@@ -525,23 +566,11 @@ public class SettingsActivity extends Activity {
         card.setOnClickListener(v -> setWallpaper(value));
 
         bg.execute(() -> {
-            Bitmap bitmap;
-            if (local) {
-                BitmapFactory.Options o = new BitmapFactory.Options();
-                o.inSampleSize = 4;
-                bitmap = BitmapFactory.decodeResource(getResources(),
-                        getResources().getIdentifier(pic.local, "drawable", getPackageName()), o);
-            } else {
-                bitmap = Wallpapers.load(this, thumbUrl, 1);
-            }
+            Bitmap bitmap = Wallpapers.load(this, thumbUrl, 1);
             if (bitmap != null) {
                 ui.post(() -> img.setImageBitmap(bitmap));
             }
         });
-
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, 0, Ui.dp(this, 14), 0);
-        card.setLayoutParams(lp);
         return card;
     }
 

@@ -4,74 +4,64 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 /**
- * Online wallpapers. Pictures come from Wikimedia Commons (free licences) and are
- * downloaded once, then kept in the app cache, keyed by their address.
+ * Online wallpapers. Pictures come from Wikimedia Commons (free licences): each category is
+ * read from the Commons API a page at a time, and every picture is downloaded once and kept
+ * in the app cache, keyed by its address.
  */
 final class Wallpapers {
     private Wallpapers() {
     }
 
-    /** One picture: a caption and the file name on Wikimedia Commons. */
+    /** Categories shown in Settings > Wallpaper: {shown name, Commons category name}. */
+    static final String[][] CATEGORIES = {
+            {"Горы", "Mountains"},
+            {"Озёра", "Lakes"},
+            {"Море", "Seascapes"},
+            {"Закаты", "Sunsets"},
+            {"Леса", "Forests"},
+            {"Водопады", "Waterfalls"},
+            {"Цветы", "Flowers"},
+            {"Города", "Cityscapes"},
+            {"Ночь", "Night photographs"},
+            {"Машины", "Cars"},
+            {"Животные", "Cats"},
+    };
+
+    /** One picture: a caption and the file name on Wikimedia Commons (without "File:"). */
     static final class Pic {
         final String title;
         final String file;
-        /** Name of a drawable built into the app, or null for a Commons picture. */
-        final String local;
 
         Pic(String title, String file) {
-            this(title, file, null);
-        }
-
-        Pic(String title, String file, String local) {
             this.title = title;
             this.file = file;
-            this.local = local;
         }
     }
 
-    /** A row of pictures under one heading. */
-    static final class Category {
-        final String title;
-        final Pic[] pics;
-
-        Category(String title, Pic[] pics) {
-            this.title = title;
-            this.pics = pics;
-        }
+    /** One page of a category. {@code next} is null when there are no more pictures. */
+    static final class Page {
+        final List<Pic> pics = new ArrayList<>();
+        String next;
+        boolean failed;
     }
-
-    /** Categories shown in Settings > Wallpaper. File names are Commons titles without "File:". */
-    static final Category[] CATEGORIES = {
-            new Category("Природа", new Pic[]{
-                    new Pic("Озеро Сискию", "Mount Shasta, Lake Siskiyou, SW view.jpg"),
-                    new Pic("Ледниковое озеро", "Jokulsarlon lake, Iceland.jpg"),
-                    new Pic("Озеро Морейн", "Moraine Lake 17092005.jpg"),
-                    new Pic("Закат над озером Хаве", "Sun over Lake Hawea, New Zealand.jpg"),
-                    new Pic("Серебряное озеро", "Silver Lake Mammoth September 2016 001.jpg")}),
-            new Category("Машины", new Pic[]{
-                    new Pic("Porsche 911 GTS", null, "wallpaper_porsche"),
-                    new Pic("Audi e-tron GT", "Audi e-tron GT 1X7A0297.jpg"),
-                    new Pic("Peugeot 206 WRC", "Peugeot 206 WRC.jpg"),
-                    new Pic("Ferrari F40", "F40 Ferrari 20090509.jpg"),
-                    new Pic("Toyota FJ Cruiser", "FJ Cruiser 2007.jpg"),
-                    new Pic("Гоночный болид", "Formel3 racing car 2 amk.jpg")}),
-            new Category("Животные", new Pic[]{
-                    new Pic("Кошка на снегу", "Felis catus-cat on snow.jpg"),
-                    new Pic("Бенгальский котёнок", "BEN Bengalian kitten (4492540155).jpg"),
-                    new Pic("Рысёнок", "Lynx kitten.jpg"),
-                    new Pic("Лесная кошка", "Felis silvestris silvestris.jpg"),
-                    new Pic("Кошка на соломе", "Felis silvestris catus lying on rice straw.jpg")}),
-    };
 
     /** Address of a Commons picture scaled to the given width. Redirects to the real file. */
     static String commonsUrl(String file, int width) {
@@ -81,6 +71,67 @@ final class Wallpapers {
         } catch (Exception e) {
             return "";
         }
+    }
+
+    /**
+     * The next page of pictures in a Commons category; pass null for the first page.
+     * Must be called from a background thread.
+     */
+    static Page fetchPage(String category, String continueToken) {
+        Page page = new Page();
+        try {
+            StringBuilder api = new StringBuilder(
+                    "https://commons.wikimedia.org/w/api.php?action=query&format=json&list=categorymembers"
+                            + "&cmtype=file&cmlimit=40&cmtitle=");
+            api.append(URLEncoder.encode("Category:" + category, "UTF-8").replace("+", "%20"));
+            if (continueToken != null) {
+                api.append("&cmcontinue=").append(URLEncoder.encode(continueToken, "UTF-8"));
+            }
+            HttpURLConnection conn = (HttpURLConnection) new URL(api.toString()).openConnection();
+            conn.setConnectTimeout(8000);
+            conn.setReadTimeout(15000);
+            conn.setRequestProperty("User-Agent", "TsLauncher/1.2 (Android TV launcher)");
+            String body;
+            try (InputStream in = conn.getInputStream()) {
+                body = readAll(in);
+            } finally {
+                conn.disconnect();
+            }
+            JSONObject root = new JSONObject(body);
+            JSONArray members = root.getJSONObject("query").getJSONArray("categorymembers");
+            for (int i = 0; i < members.length(); i++) {
+                String title = members.getJSONObject(i).getString("title");
+                String lower = title.toLowerCase(Locale.ROOT);
+                // Only pictures the launcher can show: JPEG and PNG files.
+                if (!title.startsWith("File:") || !(lower.endsWith(".jpg") || lower.endsWith(".jpeg")
+                        || lower.endsWith(".png"))) {
+                    continue;
+                }
+                String file = title.substring("File:".length());
+                page.pics.add(new Pic(prettyTitle(file), file));
+            }
+            JSONObject cont = root.optJSONObject("continue");
+            page.next = cont == null ? null : cont.optString("cmcontinue", null);
+        } catch (Exception e) {
+            page.failed = true;
+        }
+        return page;
+    }
+
+    private static String prettyTitle(String file) {
+        int dot = file.lastIndexOf('.');
+        String base = dot > 0 ? file.substring(0, dot) : file;
+        return base.replace('_', ' ');
+    }
+
+    private static String readAll(InputStream in) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int read;
+        while ((read = in.read(buffer)) != -1) {
+            out.write(buffer, 0, read);
+        }
+        return out.toString("UTF-8");
     }
 
     private static File cacheFile(Context c, String url) {
