@@ -7,7 +7,10 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.provider.Settings;
 import android.app.Activity;
 import android.net.Uri;
 import java.io.File;
@@ -40,6 +43,7 @@ import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Collections;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -163,6 +167,8 @@ public class SettingsActivity extends Activity {
             case "display": buildDisplay(); break;
             case "wallpaper": buildWallpaper(); break;
             case "extras": buildExtras(); break;
+            case "apps": buildApps(); break;
+            case "system": buildSystem(); break;
             case "hidden": buildHidden(); break;
             default: break;
         }
@@ -181,10 +187,9 @@ public class SettingsActivity extends Activity {
         navItem(nav, "display", "Экран и размеры", R.drawable.ic_settings);
         navItem(nav, "cities", "Погода", R.drawable.ic_weather);
         navItem(nav, "language", "Язык / Language", R.drawable.ic_info);
+        navItem(nav, "apps", "Приложения", R.drawable.ic_play);
+        navItem(nav, "system", "Системные настройки", R.drawable.ic_wifi);
         navItem(nav, "extras", "Дополнительно", R.drawable.ic_move);
-        if (!prefs.getHidden().isEmpty()) {
-            navItem(nav, "hidden", "Скрытые приложения", R.drawable.ic_hide);
-        }
         addOption(nav, Lang.t(this, "Закрыть"), this::finish, null);
     }
 
@@ -453,7 +458,8 @@ public class SettingsActivity extends Activity {
             case "cities": return "Погода";
             case "language": return "Язык / Language";
             case "extras": return "Дополнительно";
-            case "hidden": return "Скрытые приложения";
+            case "apps": return "Приложения";
+            case "system": return "Системные настройки";
             default: return "";
         }
     }
@@ -649,6 +655,78 @@ public class SettingsActivity extends Activity {
             }
         }
         return null;
+    }
+
+    /**
+     * Every app that opens from the launcher, system ones included. A checked app is shown on the
+     * home screen; a tap turns it off or on. Hidden apps are the same list the launcher already uses.
+     */
+    private void buildApps() {
+        hintLine(content, Lang.t(this, "Нажмите приложение, чтобы показать или скрыть его на главном экране."));
+        PackageManager pm = getPackageManager();
+        List<ResolveInfo> found = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        Intent[] queries = {
+                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER),
+                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        };
+        for (Intent query : queries) {
+            for (ResolveInfo ri : pm.queryIntentActivities(query, 0)) {
+                String pkg = ri.activityInfo.packageName;
+                if (pkg.equals(getPackageName()) || !seen.add(pkg)) {
+                    continue;
+                }
+                found.add(ri);
+            }
+        }
+        java.util.Collections.sort(found,
+                (a, b) -> a.loadLabel(pm).toString().compareToIgnoreCase(b.loadLabel(pm).toString()));
+        List<String> hidden = prefs.getHidden();
+        for (ResolveInfo ri : found) {
+            final String pkg = ri.activityInfo.packageName;
+            boolean system = (ri.activityInfo.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
+            String label = ri.loadLabel(pm).toString() + (system ? "  ·  системное" : "");
+            addOption(content, mark(!hidden.contains(pkg), label), () -> toggleHidden(pkg), null);
+        }
+    }
+
+    private void toggleHidden(String pkg) {
+        List<String> hidden = new ArrayList<>(prefs.getHidden());
+        if (!hidden.remove(pkg)) {
+            hidden.add(pkg);
+        }
+        prefs.saveHidden(hidden);
+        build();
+    }
+
+    /** Shortcuts to Android's own settings screens. A screen the device lacks shows a message. */
+    private void buildSystem() {
+        String[][] screens = {
+                {Settings.ACTION_SETTINGS, "Все настройки"},
+                {Settings.ACTION_WIFI_SETTINGS, "Wi‑Fi"},
+                {Settings.ACTION_BLUETOOTH_SETTINGS, "Bluetooth"},
+                {Settings.ACTION_DISPLAY_SETTINGS, "Экран"},
+                {Settings.ACTION_SOUND_SETTINGS, "Звук"},
+                {Settings.ACTION_DATE_SETTINGS, "Дата и время"},
+                {Settings.ACTION_LOCALE_SETTINGS, "Язык и регион"},
+                {Settings.ACTION_INPUT_METHOD_SETTINGS, "Клавиатура"},
+                {Settings.ACTION_ACCESSIBILITY_SETTINGS, "Специальные возможности"},
+                {Settings.ACTION_SECURITY_SETTINGS, "Безопасность"},
+                {Settings.ACTION_APPLICATION_SETTINGS, "Приложения системы"},
+                {Settings.ACTION_DEVICE_INFO_SETTINGS, "О устройстве"},
+        };
+        for (String[] screen : screens) {
+            final Intent intent = new Intent(screen[0]);
+            addOption(content, Lang.t(this, screen[1]), () -> openSystemScreen(intent), null);
+        }
+    }
+
+    private void openSystemScreen(Intent intent) {
+        try {
+            startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, "Этот экран недоступен на устройстве", Toast.LENGTH_LONG).show();
+        }
     }
 
     private void buildExtras() {
