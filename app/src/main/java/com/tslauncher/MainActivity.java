@@ -307,14 +307,14 @@ public class MainActivity extends Activity {
         ImageView blur = new ImageView(this);
         blur.setScaleType(ImageView.ScaleType.FIT_XY);
         blur.setRenderEffect(RenderEffect.createBlurEffect(14f, 14f, Shader.TileMode.CLAMP));
-        panel.addView(blur, new FrameLayout.LayoutParams(Ui.dp(this, 204), Ui.dp(this, 68)));
+        panel.addView(blur, new FrameLayout.LayoutParams(Ui.dp(this, 158), Ui.dp(this, 52)));
         View tint = new View(this);
         tint.setBackground(frostedPanel());
-        panel.addView(tint, new FrameLayout.LayoutParams(Ui.dp(this, 204), Ui.dp(this, 68)));
+        panel.addView(tint, new FrameLayout.LayoutParams(Ui.dp(this, 158), Ui.dp(this, 52)));
         LinearLayout icons = new LinearLayout(this);
         icons.setOrientation(LinearLayout.HORIZONTAL);
         icons.setGravity(Gravity.CENTER_VERTICAL);
-        int pp = Ui.dp(this, 6);
+        int pp = Ui.dp(this, 4);
         icons.setPadding(pp, pp, pp, pp);
         icons.addView(quickTile(R.drawable.ic_wifi, "Wi-Fi", () -> openSettings(Settings.ACTION_WIFI_SETTINGS)));
         icons.addView(quickTile(R.drawable.ic_bluetooth, "Bluetooth", () -> openSettings(Settings.ACTION_BLUETOOTH_SETTINGS)));
@@ -336,8 +336,8 @@ public class MainActivity extends Activity {
         int p = Ui.dp(this, 12);
         icon.setPadding(p, p, p, p);
         icon.setContentDescription(description);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(this, 56), Ui.dp(this, 56));
-        lp.setMargins(Ui.dp(this, 8), 0, 0, 0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44));
+        lp.setMargins(Ui.dp(this, 6), 0, 0, 0);
         icon.setLayoutParams(lp);
         icon.setColorFilter(theme.text);
         // Transparent tile inside the shared panel: only the glyph shows; a border appears when focused.
