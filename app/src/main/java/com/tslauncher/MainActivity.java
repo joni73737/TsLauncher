@@ -459,7 +459,7 @@ public class MainActivity extends Activity {
             row.addView(buildWeatherCard(), cardParams(1.6f));
         }
         if (prefs.isWidgetVisible("cleaner")) {
-            row.addView(buildCleanerCard(), cardParams(1f));
+            row.addView(buildCleanerCard(), cardParams(1.25f));
         }
         return row;
     }
@@ -545,48 +545,58 @@ public class MainActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.addView(iconView(R.drawable.ic_cleaner, theme.textSecondary, 20));
-        TextView title = Ui.text(this, Lang.t(this, "Очистка и ускорение"), 16, theme.textSecondary, false);
+        head.addView(iconView(R.drawable.ic_cleaner, theme.textSecondary, 18));
+        TextView title = singleLine(Lang.t(this, "Очистка"), 15, theme.textSecondary, false);
         title.setPadding(Ui.dp(this, 8), 0, 0, 0);
-        head.addView(title);
-        card.addView(head);
+        head.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        card.addView(head, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // Ring with the used share of memory, and the free amount beside it.
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        int ring = Ui.dp(this, 96);
+        int ring = Ui.dp(this, 84);
         FrameLayout ringBox = new FrameLayout(this);
-        cleanerRing = new RingView(this, 0x33FFFFFF, theme.accent, Ui.dp(this, 9));
+        cleanerRing = new RingView(this, 0x33FFFFFF, theme.accent, Ui.dp(this, 8));
         ringBox.addView(cleanerRing, new FrameLayout.LayoutParams(ring, ring));
-        cleanerPct = Ui.text(this, "--%", 24, theme.text, true);
+        cleanerPct = singleLine("--%", 20, theme.text, true);
         cleanerPct.setGravity(Gravity.CENTER);
         ringBox.addView(cleanerPct, new FrameLayout.LayoutParams(ring, ring, Gravity.CENTER));
         row.addView(ringBox, new LinearLayout.LayoutParams(ring, ring));
 
         LinearLayout info = new LinearLayout(this);
         info.setOrientation(LinearLayout.VERTICAL);
-        info.setPadding(Ui.dp(this, 16), 0, 0, 0);
-        info.addView(Ui.text(this, Lang.t(this, "Память"), 15, theme.textSecondary, false));
-        cleanerText = Ui.text(this, "", 28, theme.text, true);
-        cleanerTotal = Ui.text(this, "", 14, theme.textSecondary, false);
+        info.setPadding(Ui.dp(this, 12), 0, 0, 0);
+        info.addView(singleLine(Lang.t(this, "Память"), 14, theme.textSecondary, false));
+        cleanerText = singleLine("", 22, theme.text, true);
+        cleanerTotal = singleLine("", 13, theme.textSecondary, false);
         info.addView(cleanerText);
         info.addView(cleanerTotal);
         row.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         card.addView(row, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView button = Ui.text(this, Lang.t(this, "Очистить"), 18, 0xFFFFFFFF, true);
+        TextView button = Ui.text(this, Lang.t(this, "Очистить"), 16, 0xFFFFFFFF, true);
         button.setGravity(Gravity.CENTER);
-        int bp = Ui.dp(this, 12);
+        button.setSingleLine(true);
+        int bp = Ui.dp(this, 10);
         button.setPadding(bp * 2, bp, bp * 2, bp);
         Ui.makeFocusable(button, this, () -> Ui.box(this, theme.accent, 14), theme.text);
         button.setOnClickListener(v -> runCleaner());
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        blp.topMargin = Ui.dp(this, 16);
+        blp.topMargin = Ui.dp(this, 12);
         card.addView(button, blp);
         return card;
+    }
+
+    /** Text that stays on one line and ends with "…" when there is no room. */
+    private TextView singleLine(String text, float sp, int color, boolean bold) {
+        TextView t = Ui.text(this, text, sp, color, bold);
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        return t;
     }
 
     private void runCleaner() {
@@ -619,7 +629,7 @@ public class MainActivity extends Activity {
         cleanerPct.setText(usedPct + "%");
         cleanerRing.setProgress(usedPct);
         cleanerText.setText(String.format(Locale.US, "%.1f ГБ", avail / 1073741824.0));
-        cleanerTotal.setText(Lang.t(this, "свободно из ")
+        cleanerTotal.setText(Lang.t(this, "из ")
                 + String.format(Locale.US, "%.1f ГБ", total / 1073741824.0));
     }
 
