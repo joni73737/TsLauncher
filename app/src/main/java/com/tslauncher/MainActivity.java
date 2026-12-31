@@ -97,7 +97,6 @@ public class MainActivity extends Activity {
     private TextView cleanerPct;
     private RingView cleanerRing;
     private LinearLayout favRow;
-    private ScrollView mainScroll;
     private GridLayout appGrid;
     private View screensaver;
     private final Runnable saverTick = () -> showScreensaver();
@@ -313,7 +312,6 @@ public class MainActivity extends Activity {
         column.addView(appGrid);
 
         ScrollView scroll = new ScrollView(this);
-        mainScroll = scroll;
         scroll.addView(column);
         scroll.setOnScrollChangeListener((v, x, y, oldX, oldY) -> updateBlurs());
         rootFrame.addView(scroll, new FrameLayout.LayoutParams(
@@ -766,7 +764,6 @@ public class MainActivity extends Activity {
 
     private void fillFavorites() {
         favRow.removeAllViews();
-        favRow.addView(buildAppsTile(), tileParams());
         List<String> hidden = prefs.getHidden();
         int shown = 0;
         for (String pkg : prefs.getFavorites()) {
@@ -815,43 +812,6 @@ public class MainActivity extends Activity {
         return out;
     }
 
-    /** First favourite: a tile that scrolls down to the list of all apps. */
-    private View buildAppsTile() {
-        LinearLayout tile = new LinearLayout(this);
-        tile.setOrientation(LinearLayout.VERTICAL);
-        tile.setGravity(Gravity.CENTER_HORIZONTAL);
-        ImageView art = new ImageView(this);
-        art.setImageResource(R.drawable.ic_apps);
-        art.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        int ip = Ui.dp(this, 26);
-        art.setPadding(ip, ip, ip, ip);
-        art.setColorFilter(theme.accent);
-        art.setBackground(accentSurface());
-        Ui.roundClip(art, Ui.dp(this, 24));
-        tile.addView(art, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 112 * prefs.iconScale())));
-        TextView label = Ui.text(this, Lang.t(this, "Приложения"), 15, theme.text, false);
-        label.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = Ui.dp(this, 10);
-        tile.addView(label, lp);
-        Ui.makeFocusable(art, this, this::accentSurface, theme.accent);
-        art.setOnClickListener(v -> {
-            if (mainScroll != null && appGrid != null) {
-                mainScroll.smoothScrollTo(0, appGrid.getTop());
-            }
-        });
-        return tile;
-    }
-
-    /** Glass tile with a thin accent border, used for the apps button. */
-    private GradientDrawable accentSurface() {
-        GradientDrawable g = theme.surface(this, 24);
-        g.setStroke(Ui.dp(this, 2), theme.accent);
-        return g;
-    }
-
     private LinearLayout.LayoutParams tileParams() {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 Ui.dp(this, 168), ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -875,9 +835,7 @@ public class MainActivity extends Activity {
             art.setBackground(Ui.box(this, pack.color, 24));
         } else {
             art.setImageDrawable(app.icon);
-            art.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-            int ip = Ui.dp(this, 22);
-            art.setPadding(ip, ip, ip, ip);
+            art.setScaleType(ImageView.ScaleType.CENTER_CROP);
             art.setBackground(theme.surface(this, 24));
         }
         Ui.roundClip(art, radius);
