@@ -32,6 +32,8 @@ final class Wallpapers {
 
     /** Categories shown in Settings > Wallpaper: {shown name, Commons category name}. */
     static final String[][] CATEGORIES = {
+            // Widescreen (16:9) pictures from Commons: the ones that fit a TV.
+            {"Для ТВ", "Commons featured widescreen desktop backgrounds"},
             {"Горы", "Mountains"},
             {"Озёра", "Lakes"},
             {"Море", "Seascapes"},

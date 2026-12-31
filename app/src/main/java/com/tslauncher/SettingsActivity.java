@@ -13,6 +13,7 @@ import android.net.Uri;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -47,6 +48,8 @@ public class SettingsActivity extends Activity {
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService bg = Executors.newSingleThreadExecutor();
+    /** Thumbnails load several at a time, so a grid of pictures fills in quickly. */
+    private final ExecutorService thumbs = Executors.newFixedThreadPool(4);
 
     private Prefs prefs;
     private Theme theme;
@@ -74,6 +77,7 @@ public class SettingsActivity extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         bg.shutdownNow();
+        thumbs.shutdownNow();
     }
 
     /** Section open in the settings; null shows the list of sections. */
@@ -83,7 +87,7 @@ public class SettingsActivity extends Activity {
         theme = Theme.of(prefs.getTheme());
         // The settings page uses the theme's own background, so it matches the launcher. Only a fully
         // transparent theme (no background colour or gradient) falls back to the dark page.
-        boolean ownBackground = theme.gradient != null || (theme.background >>> 24) != 0;
+        boolean ownBackground = hasOwnBackground(theme);
         Theme page = ownBackground ? theme : Theme.of(Theme.DARK);
         if (section == null) {
             section = "theme";
@@ -92,7 +96,6 @@ public class SettingsActivity extends Activity {
         // Left: the title and the list of sections. Right: a card with the open section.
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.HORIZONTAL);
-        root.setBackground(page.backdrop());
         int pad = Ui.dp(this, 48);
         root.setPadding(pad, pad, pad, pad);
 
@@ -114,7 +117,41 @@ public class SettingsActivity extends Activity {
         LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
         cardLp.setMargins(Ui.dp(this, 24), 0, 0, 0);
         root.addView(cardScroll, cardLp);
-        setContentView(root);
+
+        // A transparent theme shows the wallpaper behind the page, dimmed so the text stays readable.
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackground(page.backdrop());
+        if (!ownBackground) {
+            final ImageView wall = new ImageView(this);
+            wall.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            frame.addView(wall, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            View scrim = new View(this);
+            scrim.setBackgroundColor(0xB3000000);
+            frame.addView(scrim, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            thumbs.execute(() -> {
+                Bitmap b = currentWallpaperBitmap();
+                if (b != null) {
+                    ui.post(() -> wall.setImageBitmap(b));
+                }
+            });
+        }
+        frame.addView(root, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(frame);
+
+        // Touch and remote alike: when the wallpaper list is scrolled near its end, the next page loads.
+        if ("wallpaper".equals(section)) {
+            cardScroll.setOnScrollChangeListener((v, x, y, ox, oy) -> {
+                int cat = wallpaperCategory;
+                String next = wallpaperNext.get(cat);
+                boolean nearEnd = v.getChildAt(0).getHeight() - v.getHeight() - y < Ui.dp(this, 300);
+                if (nearEnd && next != null && !wallpaperLoading.contains(cat)) {
+                    loadWallpaperPage(cat, next);
+                }
+            });
+        }
 
         content.addView(pageTitle(sectionName(section)), matchWrap());
         switch (section) {
@@ -225,6 +262,19 @@ public class SettingsActivity extends Activity {
         FrameLayout preview = new FrameLayout(this);
         preview.setBackground(t.backdrop());
         Ui.roundClip(preview, Ui.dp(this, 20));
+        if (!hasOwnBackground(t)) {
+            // A transparent theme previews the real wallpaper, the way the launcher shows it.
+            final ImageView wall = new ImageView(this);
+            wall.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            preview.addView(wall, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            thumbs.execute(() -> {
+                Bitmap b = currentWallpaperBitmap();
+                if (b != null) {
+                    ui.post(() -> wall.setImageBitmap(b));
+                }
+            });
+        }
         View pill = new View(this);
         pill.setBackground(Ui.box(this, t.card, 14));
         preview.addView(pill, new FrameLayout.LayoutParams(previewW / 2, previewH / 4, Gravity.CENTER));
@@ -528,7 +578,7 @@ public class SettingsActivity extends Activity {
 
     /** One picture card: thumbnail, caption and an "Active" badge on the current wallpaper. */
     private View wallpaperCard(final Wallpapers.Pic pic, String current, int width) {
-        final String thumbUrl = Wallpapers.commonsUrl(pic.file, 480);
+        final String thumbUrl = Wallpapers.commonsUrl(pic.file, 360);
         final String value = Prefs.ONLINE_PREFIX + Wallpapers.commonsUrl(pic.file, 1920);
         final boolean active = value.equals(current);
         int height = width * 9 / 16;
@@ -567,13 +617,37 @@ public class SettingsActivity extends Activity {
         Ui.makeFocusable(card, this, () -> theme.surface(this, 16), theme.accent);
         card.setOnClickListener(v -> setWallpaper(value));
 
-        bg.execute(() -> {
+        thumbs.execute(() -> {
             Bitmap bitmap = Wallpapers.load(this, thumbUrl, 1);
             if (bitmap != null) {
                 ui.post(() -> img.setImageBitmap(bitmap));
             }
         });
         return card;
+    }
+
+    /** True when the theme paints its own background; a fully transparent one shows the wallpaper. */
+    private static boolean hasOwnBackground(Theme t) {
+        return t.gradient != null || (t.background >>> 24) != 0;
+    }
+
+    /** The wallpaper the launcher currently shows, decoded small. Null for colour-only wallpapers. */
+    private Bitmap currentWallpaperBitmap() {
+        String wp = prefs.getWallpaper();
+        BitmapFactory.Options opts = new BitmapFactory.Options();
+        opts.inSampleSize = 4;
+        if (wp.startsWith(Prefs.ONLINE_PREFIX)) {
+            return Wallpapers.load(this, Prefs.onlineWallpaperUrl(wp.substring(Prefs.ONLINE_PREFIX.length())), 4);
+        }
+        String uri = prefs.getWallpaperUri();
+        if ("custom".equals(wp) && uri != null) {
+            try (InputStream in = getContentResolver().openInputStream(Uri.parse(uri))) {
+                return in == null ? null : BitmapFactory.decodeStream(in, null, opts);
+            } catch (Exception e) {
+                return null;
+            }
+        }
+        return null;
     }
 
     private void buildExtras() {
