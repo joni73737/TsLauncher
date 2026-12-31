@@ -10,8 +10,12 @@ import android.net.Uri;
 import android.content.pm.PackageManager;
 import android.app.Activity;
 import android.net.Uri;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -413,7 +417,9 @@ public class SettingsActivity extends Activity {
 
     private void buildExtras() {
         addOption(content, Lang.t(this, "Экспортировать резервную копию настроек"), this::exportBackup, null);
+        addOption(content, Lang.t(this, "Восстановить настройки из копии"), this::restoreBackup, null);
         content.addView(Ui.text(this, Lang.t(this, "Резервная копия сохраняет тему, обои, города и порядок приложений."), 14, theme.textSecondary, false));
+        content.addView(Ui.text(this, "Файл копии: " + backupFile().getAbsolutePath(), 14, theme.textSecondary, false));
 
     }
 
@@ -437,11 +443,45 @@ public class SettingsActivity extends Activity {
         }
     }
 
+    /**
+     * The backup lives in the app's own folder, so no system file picker is needed
+     * (many TV boxes have none, which made the old export do nothing).
+     */
+    private File backupFile() {
+        File dir = getExternalFilesDir(null);
+        if (dir == null) {
+            dir = getFilesDir();
+        }
+        return new File(dir, "TsLauncher-backup.json");
+    }
+
     private void exportBackup() {
-        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-        i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("application/json");
-        i.putExtra(Intent.EXTRA_TITLE, "TsLauncher-backup.json");
-        startActivityForResult(i, REQ_BACKUP);
+        File file = backupFile();
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            out.write(prefs.exportJson().getBytes(StandardCharsets.UTF_8));
+            Toast.makeText(this, "Резервная копия сохранена: " + file.getAbsolutePath(), Toast.LENGTH_LONG).show();
+        } catch (IOException e) {
+            Toast.makeText(this, "Не удалось сохранить копию: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void restoreBackup() {
+        File file = backupFile();
+        if (!file.exists()) {
+            Toast.makeText(this, "Копия не найдена. Сначала сохраните её", Toast.LENGTH_LONG).show();
+            return;
+        }
+        try {
+            String json = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+            if (prefs.importJson(json)) {
+                Toast.makeText(this, "Настройки восстановлены", Toast.LENGTH_LONG).show();
+                recreate();
+            } else {
+                Toast.makeText(this, "Файл копии повреждён", Toast.LENGTH_LONG).show();
+            }
+        } catch (IOException e) {
+            Toast.makeText(this, "Не удалось прочитать копию: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
     }
 
     private static String mark(boolean selected, String label) {
@@ -580,17 +620,6 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_BACKUP && resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
-            try (OutputStream out = getContentResolver().openOutputStream(data.getData())) {
-                if (out != null) {
-                    out.write(prefs.exportJson().getBytes(StandardCharsets.UTF_8));
-                    Toast.makeText(this, "Резервная копия сохранена", Toast.LENGTH_LONG).show();
-                }
-            } catch (Exception e) {
-                Toast.makeText(this, "Не удалось сохранить копию", Toast.LENGTH_LONG).show();
-            }
-            return;
-        }
         if (requestCode == REQ_PICK_IMAGE && resultCode == RESULT_OK
                 && data != null && data.getData() != null) {
             Uri uri = data.getData();

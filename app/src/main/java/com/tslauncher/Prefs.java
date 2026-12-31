@@ -357,6 +357,30 @@ final class Prefs {
         } catch (JSONException e) { return "{}"; }
     }
 
+    /** Applies a backup made by exportJson. Returns false if the text is not a valid backup. */
+    boolean importJson(String json) {
+        try {
+            JSONObject o = new JSONObject(json);
+            SharedPreferences.Editor ed = sp.edit();
+            if (o.has("theme")) ed.putString(KEY_THEME, o.getString("theme"));
+            if (o.has("cities")) ed.putString(KEY_CITIES, o.getJSONArray("cities").toString());
+            if (o.has("current_city")) ed.putInt(KEY_CURRENT_CITY, o.getInt("current_city"));
+            if (o.has("hidden")) ed.putString(KEY_HIDDEN, o.getString("hidden"));
+            if (o.has("order")) ed.putString(KEY_ORDER, o.getString("order"));
+            if (o.has("grid")) ed.putInt(KEY_GRID, o.getInt("grid"));
+            if (o.has("wallpaper")) ed.putString(KEY_WALLPAPER, o.getString("wallpaper"));
+            if (o.has("language")) ed.putString(KEY_LANGUAGE, o.getString("language"));
+            if (o.has("wallpaper_uri") && !o.isNull("wallpaper_uri")) {
+                ed.putString(KEY_WALLPAPER_URI, o.getString("wallpaper_uri"));
+            }
+            // The restored theme must not be replaced by the one-time Aurora migration.
+            ed.putBoolean(KEY_AURORA_DEFAULT, true);
+            return ed.commit();
+        } catch (JSONException e) {
+            return false;
+        }
+    }
+
     private static List<String> splitList(String raw) {
         List<String> list = new ArrayList<>();
         for (String s : raw.split(",")) {
