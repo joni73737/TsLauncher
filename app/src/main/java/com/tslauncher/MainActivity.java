@@ -666,7 +666,7 @@ public class MainActivity extends Activity {
 
     /** Preset online wallpaper, downloaded once and kept on the device. */
     private Bitmap loadOnlineWallpaper(String id) {
-        return Wallpapers.load(this, id, 2);
+        return Wallpapers.load(this, Prefs.onlineWallpaperUrl(id), 2);
     }
 
     /** Decodes the user's image at reduced size, so it fits in memory on a TV box. */
