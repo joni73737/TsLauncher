@@ -307,12 +307,10 @@ public class MainActivity extends Activity {
         ImageView blur = new ImageView(this);
         blur.setScaleType(ImageView.ScaleType.FIT_XY);
         blur.setRenderEffect(RenderEffect.createBlurEffect(14f, 14f, Shader.TileMode.CLAMP));
-        panel.addView(blur, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        panel.addView(blur, new FrameLayout.LayoutParams(Ui.dp(this, 204), Ui.dp(this, 68)));
         View tint = new View(this);
         tint.setBackground(frostedPanel());
-        panel.addView(tint, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        panel.addView(tint, new FrameLayout.LayoutParams(Ui.dp(this, 204), Ui.dp(this, 68)));
         LinearLayout icons = new LinearLayout(this);
         icons.setOrientation(LinearLayout.HORIZONTAL);
         icons.setGravity(Gravity.CENTER_VERTICAL);
