@@ -99,7 +99,7 @@ public class SettingsActivity extends Activity {
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.VERTICAL);
         navScroll.addView(nav);
-        root.addView(navScroll, new LinearLayout.LayoutParams(Ui.dp(this, 400), ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(navScroll, new LinearLayout.LayoutParams(navWidth(), ViewGroup.LayoutParams.MATCH_PARENT));
         nav.addView(Ui.text(this, Lang.t(this, "Настройки"), 44, theme.text, false), matchWrap());
         buildNav(nav);
 
@@ -159,8 +159,8 @@ public class SettingsActivity extends Activity {
         ImageView icon = new ImageView(this);
         icon.setImageResource(iconRes);
         icon.setColorFilter(theme.accent);
-        row.addView(icon, new LinearLayout.LayoutParams(Ui.dp(this, 32), Ui.dp(this, 32)));
-        TextView text = Ui.text(this, Lang.t(this, label), 22, theme.text, selected);
+        row.addView(icon, new LinearLayout.LayoutParams(Ui.dp(this, 24), Ui.dp(this, 24)));
+        TextView text = Ui.text(this, Lang.t(this, label), 20, theme.text, selected);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tlp.leftMargin = Ui.dp(this, 20);
@@ -187,19 +187,31 @@ public class SettingsActivity extends Activity {
         content.addView(Ui.text(this, Lang.t(this, "Тем: ") + themes.length
                 + Lang.t(this, ", выберите одну"), 18, theme.textSecondary, false), matchWrap());
 
+        // Three cards per row, sized from the free width of this screen, so any resolution fits.
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        int cardArea = dm.widthPixels - Ui.dp(this, 96 + 24) - navWidth() - Ui.dp(this, 64);
+        int previewW = cardArea / 3 - Ui.dp(this, 20);
+        int previewH = (int) (previewW * 0.62f);
+
         GridLayout grid = new GridLayout(this);
         grid.setColumnCount(3);
         for (String[] item : themes) {
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
             int m = Ui.dp(this, 10);
             lp.setMargins(m, m, m, m);
-            grid.addView(themeCard(item[0], Lang.t(this, item[1]), item[0].equals(currentTheme)), lp);
+            grid.addView(themeCard(item[0], Lang.t(this, item[1]), item[0].equals(currentTheme),
+                    previewW, previewH), lp);
         }
         content.addView(grid);
     }
 
+    /** Width of the left menu: a share of the screen, so it scales with the resolution. */
+    private int navWidth() {
+        return (int) (getResources().getDisplayMetrics().widthPixels * 0.3f);
+    }
+
     /** A theme preview: its backdrop, a card-coloured pill and an accent dot, with the name below. */
-    private View themeCard(final String name, String label, final boolean selected) {
+    private View themeCard(final String name, String label, final boolean selected, int previewW, int previewH) {
         final Theme t = Theme.of(name);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -212,23 +224,24 @@ public class SettingsActivity extends Activity {
         Ui.roundClip(preview, Ui.dp(this, 20));
         View pill = new View(this);
         pill.setBackground(Ui.box(this, t.card, 14));
-        preview.addView(pill, new FrameLayout.LayoutParams(Ui.dp(this, 120), Ui.dp(this, 40), Gravity.CENTER));
+        preview.addView(pill, new FrameLayout.LayoutParams(previewW / 2, previewH / 4, Gravity.CENTER));
         View dot = new View(this);
         dot.setBackground(Ui.box(this, t.accent, 18));
-        FrameLayout.LayoutParams dotLp = new FrameLayout.LayoutParams(
-                Ui.dp(this, 36), Ui.dp(this, 36), Gravity.END | Gravity.BOTTOM);
-        dotLp.setMargins(0, 0, Ui.dp(this, 14), Ui.dp(this, 14));
+        int dotSize = previewH / 4;
+        FrameLayout.LayoutParams dotLp = new FrameLayout.LayoutParams(dotSize, dotSize, Gravity.END | Gravity.BOTTOM);
+        dotLp.setMargins(0, 0, previewW / 14, previewH / 14);
         preview.addView(dot, dotLp);
         if (selected) {
             TextView check = Ui.text(this, "✓", 18, 0xFFFFFFFF, true);
             check.setGravity(Gravity.CENTER);
             check.setBackground(Ui.box(this, theme.accent, 16));
+            int checkSize = previewH / 5;
             FrameLayout.LayoutParams checkLp = new FrameLayout.LayoutParams(
-                    Ui.dp(this, 32), Ui.dp(this, 32), Gravity.START | Gravity.TOP);
-            checkLp.setMargins(Ui.dp(this, 12), Ui.dp(this, 12), 0, 0);
+                    checkSize, checkSize, Gravity.START | Gravity.TOP);
+            checkLp.setMargins(previewW / 24, previewW / 24, 0, 0);
             preview.addView(check, checkLp);
         }
-        col.addView(preview, new LinearLayout.LayoutParams(Ui.dp(this, 240), Ui.dp(this, 150)));
+        col.addView(preview, new LinearLayout.LayoutParams(previewW, previewH));
 
         TextView name2 = Ui.text(this, label, 20, theme.text, selected);
         name2.setGravity(Gravity.CENTER);
@@ -401,16 +414,6 @@ public class SettingsActivity extends Activity {
 
     private void buildWallpaper() {
         String wp = prefs.getWallpaper();
-        // Tabs: wallpapers, and the screensaver (not yet available).
-        LinearLayout tabs = new LinearLayout(this);
-        tabs.setOrientation(LinearLayout.HORIZONTAL);
-        addWallpaperTab(tabs, Lang.t(this, "Обои"), 0);
-        addWallpaperTab(tabs, Lang.t(this, "Заставка"), 1);
-        content.addView(tabs, matchWrap());
-        if (wallpaperTab == 1) {
-            hintLine(content, Lang.t(this, "Заставка появится в следующей версии."));
-            return;
-        }
         // Categories from Wikimedia Commons: a heading with a count, then a row of pictures.
         for (Wallpapers.Category cat : Wallpapers.CATEGORIES) {
             content.addView(wallpaperHeader(Lang.t(this, cat.title), cat.pics.length));
