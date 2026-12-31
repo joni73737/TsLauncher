@@ -291,7 +291,6 @@ public class MainActivity extends Activity {
         column.addView(buildHeader());
         column.addView(buildWidgets());
 
-        column.addView(Ui.heading(this, Lang.t(this, "Избранное"), theme.textSecondary));
         favRow = new LinearLayout(this);
         favRow.setOrientation(LinearLayout.HORIZONTAL);
         HorizontalScrollView favScroll = new HorizontalScrollView(this);
@@ -315,7 +314,6 @@ public class MainActivity extends Activity {
         favFrame.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> updateFavBlur());
         column.addView(favFrame);
 
-        column.addView(Ui.heading(this, Lang.t(this, "Все приложения"), theme.textSecondary));
         appGrid = new GridLayout(this);
         appGrid.setColumnCount(prefs.getGrid());
         column.addView(appGrid);
