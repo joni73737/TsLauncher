@@ -664,35 +664,9 @@ public class MainActivity extends Activity {
         rootFrame.setBackground(theme.backdrop());
     }
 
-    /** Downloads a preset wallpaper once and keeps it on the device, so it works offline afterwards. */
+    /** Preset online wallpaper, downloaded once and kept on the device. */
     private Bitmap loadOnlineWallpaper(String id) {
-        File file = new File(getCacheDir(), "wallpaper_" + id + ".jpg");
-        try {
-            if (!file.exists()) {
-                HttpURLConnection conn = (HttpURLConnection) new URL(Prefs.onlineWallpaperUrl(id)).openConnection();
-                conn.setConnectTimeout(8000);
-                conn.setReadTimeout(15000);
-                try (InputStream in = conn.getInputStream(); OutputStream out = new FileOutputStream(file)) {
-                    byte[] buffer = new byte[8192];
-                    int read;
-                    while ((read = in.read(buffer)) != -1) {
-                        out.write(buffer, 0, read);
-                    }
-                } finally {
-                    conn.disconnect();
-                }
-            }
-            BitmapFactory.Options opts = new BitmapFactory.Options();
-            opts.inSampleSize = 2;
-            Bitmap bitmap = BitmapFactory.decodeFile(file.getAbsolutePath(), opts);
-            if (bitmap == null) {
-                file.delete();
-            }
-            return bitmap;
-        } catch (Exception e) {
-            file.delete();
-            return null;
-        }
+        return Wallpapers.load(this, id, 2);
     }
 
     /** Decodes the user's image at reduced size, so it fits in memory on a TV box. */

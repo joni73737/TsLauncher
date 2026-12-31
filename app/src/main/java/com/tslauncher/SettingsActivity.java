@@ -13,7 +13,10 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.inputmethod.EditorInfo;
+import android.graphics.Bitmap;
+import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -35,6 +38,8 @@ public class SettingsActivity extends Activity {
     private LinearLayout content;
     private EditText search;
     private LinearLayout results;
+    /** Index in Prefs.ONLINE_WALLPAPERS of the picture shown as preview. */
+    private int previewIndex = 0;
 
     private static final int REQ_PICK_IMAGE = 1;
     private static final int REQ_BACKUP = 2;
@@ -196,6 +201,26 @@ public class SettingsActivity extends Activity {
     private void buildWallpaper() {
         // Wallpaper
         String wp = prefs.getWallpaper();
+        // Preview: a picture from the internet that can be set straight away.
+        final String previewId = Prefs.ONLINE_WALLPAPERS[previewIndex % Prefs.ONLINE_WALLPAPERS.length];
+        final ImageView preview = new ImageView(this);
+        preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        preview.setBackground(theme.surface(this, 16));
+        Ui.roundClip(preview, Ui.dp(this, 16));
+        content.addView(preview, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 220)));
+        bg.execute(() -> {
+            Bitmap bitmap = Wallpapers.load(this, previewId, 4);
+            if (bitmap != null) {
+                ui.post(() -> preview.setImageBitmap(bitmap));
+            }
+        });
+        addOption(content, Lang.t(this, "Установить эти обои"),
+                () -> setWallpaper(Prefs.ONLINE_PREFIX + previewId), null);
+        addOption(content, Lang.t(this, "Другая картинка"), () -> {
+            previewIndex++;
+            build();
+        }, null);
         addOption(content, mark("theme".equals(wp), Lang.t(this, "Из темы")), () -> setWallpaper("theme"), null);
         addOption(content, mark("grad0".equals(wp), Lang.t(this, "Градиент 1")), () -> setWallpaper("grad0"), null);
         addOption(content, mark("grad1".equals(wp), Lang.t(this, "Градиент 2")), () -> setWallpaper("grad1"), null);
