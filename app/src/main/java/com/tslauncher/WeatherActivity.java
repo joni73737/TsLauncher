@@ -31,7 +31,6 @@ public class WeatherActivity extends Activity {
     private TextView status;
 
     @Override
-    @Override
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(Prefs.withUiScale(base));
     }

@@ -114,7 +114,6 @@ public class MainActivity extends Activity {
         }
     };
 
-    @Override
     /** The interface scale this screen was created with; a change needs a restart. */
     private int createdUiScale = -1;
 

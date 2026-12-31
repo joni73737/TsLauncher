@@ -53,7 +53,6 @@ public class SettingsActivity extends Activity {
     private static final int REQ_BACKUP = 2;
 
     @Override
-    @Override
     protected void attachBaseContext(Context base) {
         super.attachBaseContext(Prefs.withUiScale(base));
     }
