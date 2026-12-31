@@ -288,7 +288,11 @@ public class MainActivity extends Activity {
 
         appGrid = new GridLayout(this);
         appGrid.setColumnCount(prefs.getGrid());
-        column.addView(appGrid);
+        // Space between the widgets and the app grid, so the icons do not sit against the cards.
+        LinearLayout.LayoutParams gridLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        gridLp.topMargin = Ui.dp(this, 32);
+        column.addView(appGrid, gridLp);
 
         ScrollView scroll = new ScrollView(this);
         scroll.addView(column);
