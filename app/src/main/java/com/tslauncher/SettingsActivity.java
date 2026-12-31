@@ -146,7 +146,8 @@ public class SettingsActivity extends Activity {
             cardScroll.setOnScrollChangeListener((v, x, y, ox, oy) -> {
                 int cat = wallpaperCategory;
                 String next = wallpaperNext.get(cat);
-                boolean nearEnd = v.getChildAt(0).getHeight() - v.getHeight() - y < Ui.dp(this, 300);
+                ScrollView sv = (ScrollView) v;
+                boolean nearEnd = sv.getChildAt(0).getHeight() - sv.getHeight() - y < Ui.dp(this, 300);
                 if (nearEnd && next != null && !wallpaperLoading.contains(cat)) {
                     loadWallpaperPage(cat, next);
                 }
