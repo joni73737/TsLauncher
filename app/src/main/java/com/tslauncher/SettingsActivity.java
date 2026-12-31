@@ -25,6 +25,7 @@ import android.graphics.BitmapFactory;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.GridLayout;
 import android.widget.HorizontalScrollView;
 import android.view.Gravity;
 import android.view.View;
@@ -83,22 +84,37 @@ public class SettingsActivity extends Activity {
         theme = Theme.of(prefs.getTheme());
         // The settings page is always opaque; the transparent theme uses the dark background here.
         Theme page = theme.translucent ? Theme.of(Theme.DARK) : theme;
+        if (section == null) {
+            section = "theme";
+        }
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.setBackground(page.backdrop());
+        // Left: the title and the list of sections. Right: a card with the open section.
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.HORIZONTAL);
+        root.setBackground(page.backdrop());
+        int pad = Ui.dp(this, 48);
+        root.setPadding(pad, pad, pad, pad);
+
+        ScrollView navScroll = new ScrollView(this);
+        LinearLayout nav = new LinearLayout(this);
+        nav.setOrientation(LinearLayout.VERTICAL);
+        navScroll.addView(nav);
+        root.addView(navScroll, new LinearLayout.LayoutParams(Ui.dp(this, 400), ViewGroup.LayoutParams.MATCH_PARENT));
+        nav.addView(Ui.text(this, Lang.t(this, "Настройки"), 44, theme.text, false), matchWrap());
+        buildNav(nav);
+
+        ScrollView cardScroll = new ScrollView(this);
+        cardScroll.setBackground(theme.surface(this, 28));
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        int pad = Ui.dp(this, 48);
-        content.setPadding(pad, pad, pad, pad);
-        scroll.addView(content);
-        setContentView(scroll);
+        int inner = Ui.dp(this, 32);
+        content.setPadding(inner, inner, inner, inner);
+        cardScroll.addView(content);
+        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+        cardLp.setMargins(Ui.dp(this, 24), 0, 0, 0);
+        root.addView(cardScroll, cardLp);
+        setContentView(root);
 
-        content.addView(Ui.text(this, Lang.t(this, "Настройки Ts launcher"), 30, theme.text, true));
-        if (section == null) {
-            buildMenu();
-            return;
-        }
-        addOption(content, Lang.t(this, "Назад"), () -> openSection(null), null);
         switch (section) {
             case "language": buildLanguage(); break;
             case "theme": buildTheme(); break;
@@ -117,19 +133,40 @@ public class SettingsActivity extends Activity {
         build();
     }
 
-    /** Top-level list: each section opens its own options. */
-    private void buildMenu() {
-        addOption(content, Lang.t(this, "Язык / Language"), () -> openSection("language"), null);
-        addOption(content, Lang.t(this, "Тема"), () -> openSection("theme"), null);
-        addOption(content, Lang.t(this, "Города погоды"), () -> openSection("cities"), null);
-        addOption(content, Lang.t(this, "Виджеты на главном экране"), () -> openSection("widgets"), null);
-        addOption(content, Lang.t(this, "Экран и размеры"), () -> openSection("display"), null);
-        addOption(content, Lang.t(this, "Обои"), () -> openSection("wallpaper"), null);
-        addOption(content, Lang.t(this, "Дополнительно"), () -> openSection("extras"), null);
+    /** Left menu: each row opens its section in the card on the right. */
+    private void buildNav(LinearLayout nav) {
+        navItem(nav, "theme", "Внешний вид", R.drawable.ic_star);
+        navItem(nav, "widgets", "Главный экран", R.drawable.ic_cleaner);
+        navItem(nav, "wallpaper", "Обои", R.drawable.tv_banner);
+        navItem(nav, "display", "Экран и размеры", R.drawable.ic_settings);
+        navItem(nav, "cities", "Города погоды", R.drawable.ic_weather);
+        navItem(nav, "language", "Язык / Language", R.drawable.ic_info);
+        navItem(nav, "extras", "Дополнительно", R.drawable.ic_move);
         if (!prefs.getHidden().isEmpty()) {
-            addOption(content, Lang.t(this, "Скрытые приложения"), () -> openSection("hidden"), null);
+            navItem(nav, "hidden", "Скрытые приложения", R.drawable.ic_hide);
         }
-        addOption(content, Lang.t(this, "Закрыть"), this::finish, null);
+        addOption(nav, Lang.t(this, "Закрыть"), this::finish, null);
+    }
+
+    private void navItem(LinearLayout nav, final String key, String label, int iconRes) {
+        final boolean selected = key.equals(section);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        int p = Ui.dp(this, 16);
+        row.setPadding(p, p, p, p);
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(iconRes);
+        icon.setColorFilter(theme.accent);
+        row.addView(icon, new LinearLayout.LayoutParams(Ui.dp(this, 32), Ui.dp(this, 32)));
+        TextView text = Ui.text(this, Lang.t(this, label), 22, theme.text, selected);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tlp.leftMargin = Ui.dp(this, 20);
+        row.addView(text, tlp);
+        Ui.makeFocusable(row, this, () -> Ui.box(this, selected ? 0x33FFFFFF : 0x00000000, 18), theme.accent);
+        row.setOnClickListener(v -> openSection(key));
+        nav.addView(row, matchWrap());
     }
 
     private void buildLanguage() {
@@ -140,23 +177,75 @@ public class SettingsActivity extends Activity {
     }
 
     private void buildTheme() {
-        // Theme
         String currentTheme = prefs.getTheme();
-        addOption(content, mark(Theme.AURORA.equals(currentTheme), Lang.t(this, "Аврора")),
-                () -> setTheme(Theme.AURORA), null);
-        addOption(content, mark(Theme.DARK.equals(currentTheme), Lang.t(this, "Тёмная")),
-                () -> setTheme(Theme.DARK), null);
-        addOption(content, mark(Theme.LIGHT.equals(currentTheme), Lang.t(this, "Светлая")),
-                () -> setTheme(Theme.LIGHT), null);
-        addOption(content, mark(Theme.TRANSPARENT.equals(currentTheme), Lang.t(this, "Прозрачная")),
-                () -> setTheme(Theme.TRANSPARENT), null);
-        addOption(content, mark(Theme.GLASS.equals(currentTheme), Lang.t(this, "Стекло")),
-                () -> setTheme(Theme.GLASS), null);
-        addOption(content, mark(Theme.GRADIENT.equals(currentTheme), Lang.t(this, "Градиент")),
-                () -> setTheme(Theme.GRADIENT), null);
-        addOption(content, mark(Theme.COLORFUL.equals(currentTheme), Lang.t(this, "Цветная")),
-                () -> setTheme(Theme.COLORFUL), null);
+        String[][] themes = {
+                {Theme.AURORA, "Аврора"}, {Theme.DARK, "Тёмная"}, {Theme.LIGHT, "Светлая"},
+                {Theme.TRANSPARENT, "Прозрачная"}, {Theme.GLASS, "Стекло"},
+                {Theme.GRADIENT, "Градиент"}, {Theme.COLORFUL, "Цветная"}
+        };
+        content.addView(Ui.text(this, Lang.t(this, "Тем: ") + themes.length
+                + Lang.t(this, ", выберите одну"), 18, theme.textSecondary, false), matchWrap());
 
+        GridLayout grid = new GridLayout(this);
+        grid.setColumnCount(3);
+        for (String[] item : themes) {
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+            int m = Ui.dp(this, 10);
+            lp.setMargins(m, m, m, m);
+            grid.addView(themeCard(item[0], Lang.t(this, item[1]), item[0].equals(currentTheme)), lp);
+        }
+        content.addView(grid);
+    }
+
+    /** A theme preview: its backdrop, a card-coloured pill and an accent dot, with the name below. */
+    private View themeCard(final String name, String label, final boolean selected) {
+        final Theme t = Theme.of(name);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        int p = Ui.dp(this, 8);
+        col.setPadding(p, p, p, p);
+
+        FrameLayout preview = new FrameLayout(this);
+        preview.setBackground(t.backdrop());
+        Ui.roundClip(preview, Ui.dp(this, 20));
+        View pill = new View(this);
+        pill.setBackground(Ui.box(this, t.card, 14));
+        preview.addView(pill, new FrameLayout.LayoutParams(Ui.dp(this, 120), Ui.dp(this, 40), Gravity.CENTER));
+        View dot = new View(this);
+        dot.setBackground(Ui.box(this, t.accent, 18));
+        FrameLayout.LayoutParams dotLp = new FrameLayout.LayoutParams(
+                Ui.dp(this, 36), Ui.dp(this, 36), Gravity.END | Gravity.BOTTOM);
+        dotLp.setMargins(0, 0, Ui.dp(this, 14), Ui.dp(this, 14));
+        preview.addView(dot, dotLp);
+        if (selected) {
+            TextView check = Ui.text(this, "✓", 18, 0xFFFFFFFF, true);
+            check.setGravity(Gravity.CENTER);
+            check.setBackground(Ui.box(this, theme.accent, 16));
+            FrameLayout.LayoutParams checkLp = new FrameLayout.LayoutParams(
+                    Ui.dp(this, 32), Ui.dp(this, 32), Gravity.START | Gravity.TOP);
+            checkLp.setMargins(Ui.dp(this, 12), Ui.dp(this, 12), 0, 0);
+            preview.addView(check, checkLp);
+        }
+        col.addView(preview, new LinearLayout.LayoutParams(Ui.dp(this, 240), Ui.dp(this, 150)));
+
+        TextView name2 = Ui.text(this, label, 20, theme.text, selected);
+        name2.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        nlp.topMargin = Ui.dp(this, 10);
+        col.addView(name2, nlp);
+
+        // The selected theme keeps an accent ring; the focused one gets the same ring plus growth.
+        Ui.makeFocusable(col, this, () -> {
+            android.graphics.drawable.GradientDrawable g = Ui.box(this, 0x00000000, 24);
+            if (selected) {
+                g.setStroke(Ui.dp(this, 3), theme.accent);
+            }
+            return g;
+        }, theme.accent);
+        col.setOnClickListener(v -> setTheme(name));
+        return col;
     }
 
     private void buildCities() {
@@ -436,11 +525,7 @@ public class SettingsActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (section != null) {
-            openSection(null);
-        } else {
-            super.onBackPressed();
-        }
+        super.onBackPressed();
     }
 
     /**
