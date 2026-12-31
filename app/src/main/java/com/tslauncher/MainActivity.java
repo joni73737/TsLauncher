@@ -406,7 +406,8 @@ public class MainActivity extends Activity {
     private LinearLayout.LayoutParams cardParams(float weight) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(this, 240), weight);
         int m = Ui.dp(this, 8);
-        lp.setMargins(m, m, m, m);
+        int v = Ui.dp(this, 4);
+        lp.setMargins(m, v, m, v);
         return lp;
     }
 
