@@ -6,6 +6,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.RenderEffect;
+import android.os.Build;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.BitmapDrawable;
@@ -329,7 +330,10 @@ public class MainActivity extends Activity {
         FrameLayout panel = new FrameLayout(this);
         ImageView blur = new ImageView(this);
         blur.setScaleType(ImageView.ScaleType.FIT_XY);
-        blur.setRenderEffect(RenderEffect.createBlurEffect(14f, 14f, Shader.TileMode.CLAMP));
+        // The blur effect needs Android 12; older boxes show the wallpaper behind the tint without it.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            blur.setRenderEffect(RenderEffect.createBlurEffect(14f, 14f, Shader.TileMode.CLAMP));
+        }
         panel.addView(blur, new FrameLayout.LayoutParams(Ui.dp(this, 158), Ui.dp(this, 52)));
         View tint = new View(this);
         tint.setBackground(frostedPanel());

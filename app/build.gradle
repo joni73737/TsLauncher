@@ -14,6 +14,23 @@ android {
         versionName "1.1.0"
     }
 
+    // Two builds from the same code:
+    //  tv       - Android 12 and newer (the main build, with the blur effect);
+    //  android81 - Android 8.1 boxes. It has its own application id, so both can be installed side by side.
+    flavorDimensions "target"
+    productFlavors {
+        tv {
+            dimension "target"
+            minSdk 31
+        }
+        android81 {
+            dimension "target"
+            minSdk 27
+            applicationIdSuffix ".android81"
+            versionNameSuffix "-android81"
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
