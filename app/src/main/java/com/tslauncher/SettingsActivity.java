@@ -81,8 +81,10 @@ public class SettingsActivity extends Activity {
 
     private void build() {
         theme = Theme.of(prefs.getTheme());
-        // The settings page is always opaque; the transparent theme uses the dark background here.
-        Theme page = theme.translucent ? Theme.of(Theme.DARK) : theme;
+        // The settings page uses the theme's own background, so it matches the launcher. Only a fully
+        // transparent theme (no background colour or gradient) falls back to the dark page.
+        boolean ownBackground = theme.gradient != null || (theme.background >>> 24) != 0;
+        Theme page = ownBackground ? theme : Theme.of(Theme.DARK);
         if (section == null) {
             section = "theme";
         }
