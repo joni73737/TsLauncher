@@ -36,8 +36,17 @@ final class Prefs {
     String getLanguage() { return sp.getString(KEY_LANGUAGE, "ru"); }
     void setLanguage(String language) { sp.edit().putString(KEY_LANGUAGE, "en".equals(language) ? "en" : "ru").commit(); }
 
+    private static final String KEY_AURORA_DEFAULT = "aurora_default_v1";
+
+    /** Once, existing installs switch to the Aurora theme and its wallpaper; then the choice is kept. */
     String getTheme() {
-        return sp.getString(KEY_THEME, Theme.DARK);
+        if (!sp.getBoolean(KEY_AURORA_DEFAULT, false)) {
+            String wp = sp.getString(KEY_WALLPAPER, "theme");
+            sp.edit().putString(KEY_THEME, Theme.AURORA)
+                    .putString(KEY_WALLPAPER, "custom".equals(wp) ? wp : defaultWallpaper())
+                    .putBoolean(KEY_AURORA_DEFAULT, true).commit();
+        }
+        return sp.getString(KEY_THEME, Theme.AURORA);
     }
 
     void setTheme(String theme) {
@@ -174,7 +183,7 @@ final class Prefs {
 
     /** "theme", "grad0".."grad2" or "custom". */
     String getWallpaper() {
-        return sp.getString(KEY_WALLPAPER, "theme");
+        return sp.getString(KEY_WALLPAPER, defaultWallpaper());
     }
 
     void setWallpaper(String value) {
@@ -243,6 +252,11 @@ final class Prefs {
             return value;
         }
         return "https://picsum.photos/id/" + value + "/1920/1080";
+    }
+
+    /** Default wallpaper: a Wikimedia Commons photo of a lake at sunset. */
+    static String defaultWallpaper() {
+        return ONLINE_PREFIX + Wallpapers.commonsUrl("Sun over Lake Hawea, New Zealand.jpg", 1920);
     }
 
     String exportJson() {

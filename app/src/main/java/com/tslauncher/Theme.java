@@ -13,6 +13,7 @@ final class Theme {
     static final String GLASS = "glass";
     static final String GRADIENT = "gradient";
     static final String COLORFUL = "colorful";
+    static final String AURORA = "aurora";
 
     final int background;
     final int[] gradient;       // null for a flat background
@@ -22,6 +23,7 @@ final class Theme {
     final int accent;
     final boolean glass;        // cards get a thin light border
     final boolean translucent;  // the wallpaper shows behind the launcher
+    int[] cardGradient;         // optional gradient for cards; null means a flat card colour
 
     private Theme(int background, int[] gradient, int card, int text, int textSecondary,
                   int accent, boolean glass, boolean translucent) {
@@ -35,7 +37,18 @@ final class Theme {
         this.translucent = translucent;
     }
 
+    /** The default theme: deep blue glass cards over a lake at sunset. */
+    static Theme aurora() {
+        Theme t = new Theme(0xFF061A3D, new int[]{0xFF061A3D, 0xFF0B3C8C, 0xFF1F6FD0}, 0x552B6BE0,
+                0xFFFFFFFF, 0xFFB8D4FF, 0xFF3DA9FF, true, true);
+        t.cardGradient = new int[]{0x994C8DFF, 0x66173F9A};
+        return t;
+    }
+
     static Theme of(String name) {
+        if (name == null || AURORA.equals(name)) {
+            return aurora();
+        }
         if (LIGHT.equals(name)) {
             return new Theme(0xFFF2F2F7, null, 0xFFFFFFFF, 0xFF1C1C1E, 0xFF6E6E73,
                     0xFF0A84FF, false, false);
@@ -72,7 +85,13 @@ final class Theme {
 
     /** Background of a card or a focusable tile. */
     GradientDrawable surface(Context c, float radiusDp) {
-        GradientDrawable g = Ui.box(c, card, radiusDp);
+        GradientDrawable g;
+        if (cardGradient != null) {
+            g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, cardGradient);
+            g.setCornerRadius(Ui.dp(c, radiusDp));
+        } else {
+            g = Ui.box(c, card, radiusDp);
+        }
         if (glass) {
             g.setStroke(Ui.dp(c, 1), 0x66FFFFFF);
         }

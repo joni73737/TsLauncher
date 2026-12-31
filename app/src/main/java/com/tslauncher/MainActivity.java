@@ -93,9 +93,11 @@ public class MainActivity extends Activity {
     private TextView weatherDesc;
     private TextView weatherDetails;
     private TextView cleanerText;
-    private View cleanerFill;
-    private View cleanerRest;
+    private TextView cleanerTotal;
+    private TextView cleanerPct;
+    private RingView cleanerRing;
     private LinearLayout favRow;
+    private ScrollView mainScroll;
     private GridLayout appGrid;
     private View screensaver;
     private final Runnable saverTick = () -> showScreensaver();
@@ -262,8 +264,9 @@ public class MainActivity extends Activity {
         weatherDesc = null;
         weatherDetails = null;
         cleanerText = null;
-        cleanerFill = null;
-        cleanerRest = null;
+        cleanerTotal = null;
+        cleanerPct = null;
+        cleanerRing = null;
         weatherIcon = null;
         headerBlur = null;
         favBlur = null;
@@ -310,6 +313,7 @@ public class MainActivity extends Activity {
         column.addView(appGrid);
 
         ScrollView scroll = new ScrollView(this);
+        mainScroll = scroll;
         scroll.addView(column);
         scroll.setOnScrollChangeListener((v, x, y, oldX, oldY) -> updateBlurs());
         rootFrame.addView(scroll, new FrameLayout.LayoutParams(
@@ -483,27 +487,37 @@ public class MainActivity extends Activity {
     private View buildClockCard() {
         LinearLayout card = newCard();
         clockTime = Ui.text(this, "--:--", 64, theme.text, true);
-        clockDate = Ui.text(this, "", 16, theme.textSecondary, false);
+        clockDate = Ui.text(this, "", 16, theme.text, false);
+        clockDate.setPadding(Ui.dp(this, 14), Ui.dp(this, 6), Ui.dp(this, 14), Ui.dp(this, 6));
+        clockDate.setBackground(Ui.box(this, 0x33FFFFFF, 14));
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dlp.topMargin = Ui.dp(this, 10);
         card.addView(clockTime);
-        card.addView(clockDate);
+        card.addView(clockDate, dlp);
         return card;
     }
 
+    /** Weather: big condition icon on the left, city and temperature on the right. */
     private View buildWeatherCard() {
         LinearLayout card = newCard();
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        weatherIcon = iconView(R.drawable.ic_weather, theme.text, 72);
+        top.addView(weatherIcon);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(Ui.dp(this, 16), 0, 0, 0);
         weatherCity = Ui.text(this, Lang.t(this, "Загрузка…"), 16, theme.textSecondary, false);
         weatherTemp = Ui.text(this, "--°", 52, theme.text, true);
+        col.addView(weatherCity);
+        col.addView(weatherTemp);
+        top.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        card.addView(top, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         weatherDesc = Ui.text(this, "", 18, theme.text, false);
         weatherDetails = Ui.text(this, "", 13, theme.textSecondary, false);
-        LinearLayout head = new LinearLayout(this);
-        head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        weatherIcon = iconView(R.drawable.ic_weather, theme.textSecondary, 20);
-        head.addView(weatherIcon);
-        weatherCity.setPadding(Ui.dp(this, 8), 0, 0, 0);
-        head.addView(weatherCity);
-        card.addView(head);
-        card.addView(weatherTemp);
         card.addView(weatherDesc);
         card.addView(weatherDetails);
         Ui.makeFocusable(card, this, () -> theme.surface(this, 24), theme.accent);
@@ -539,21 +553,30 @@ public class MainActivity extends Activity {
         head.addView(title);
         card.addView(head);
 
-        cleanerText = Ui.text(this, "", 20, theme.text, true);
-        card.addView(cleanerText);
+        // Ring with the used share of memory, and the free amount beside it.
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        int ring = Ui.dp(this, 96);
+        FrameLayout ringBox = new FrameLayout(this);
+        cleanerRing = new RingView(this, 0x33FFFFFF, theme.accent, Ui.dp(this, 9));
+        ringBox.addView(cleanerRing, new FrameLayout.LayoutParams(ring, ring));
+        cleanerPct = Ui.text(this, "--%", 24, theme.text, true);
+        cleanerPct.setGravity(Gravity.CENTER);
+        ringBox.addView(cleanerPct, new FrameLayout.LayoutParams(ring, ring, Gravity.CENTER));
+        row.addView(ringBox, new LinearLayout.LayoutParams(ring, ring));
 
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setBackground(Ui.box(this, 0x33808080, 5));
-        cleanerFill = new View(this);
-        cleanerFill.setBackground(Ui.box(this, theme.accent, 5));
-        cleanerRest = new View(this);
-        bar.addView(cleanerFill, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0f));
-        bar.addView(cleanerRest, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-        LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 10));
-        barLp.setMargins(0, Ui.dp(this, 12), 0, Ui.dp(this, 12));
-        card.addView(bar, barLp);
+        LinearLayout info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
+        info.setPadding(Ui.dp(this, 16), 0, 0, 0);
+        info.addView(Ui.text(this, Lang.t(this, "Память"), 15, theme.textSecondary, false));
+        cleanerText = Ui.text(this, "", 28, theme.text, true);
+        cleanerTotal = Ui.text(this, "", 14, theme.textSecondary, false);
+        info.addView(cleanerText);
+        info.addView(cleanerTotal);
+        row.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        card.addView(row, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView button = Ui.text(this, Lang.t(this, "Очистить"), 18, 0xFFFFFFFF, true);
         button.setGravity(Gravity.CENTER);
@@ -561,7 +584,10 @@ public class MainActivity extends Activity {
         button.setPadding(bp * 2, bp, bp * 2, bp);
         Ui.makeFocusable(button, this, () -> Ui.box(this, theme.accent, 14), theme.text);
         button.setOnClickListener(v -> runCleaner());
-        card.addView(button);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        blp.topMargin = Ui.dp(this, 16);
+        card.addView(button, blp);
         return card;
     }
 
@@ -585,23 +611,18 @@ public class MainActivity extends Activity {
     }
 
     private void refreshMemory() {
-        if (cleanerText == null) {
+        if (cleanerText == null || cleanerTotal == null || cleanerPct == null || cleanerRing == null) {
             return;
         }
         long[] m = CleanerHelper.memory(this);
         long total = m[0];
         long avail = m[1];
         int usedPct = (int) ((total - avail) * 100 / total);
-        cleanerText.setText(usedPct + "% занято\nСвободно "
-                + String.format(Locale.US, "%.1f ГБ", avail / 1073741824.0));
-        setWeight(cleanerFill, usedPct);
-        setWeight(cleanerRest, 100 - usedPct);
-    }
-
-    private void setWeight(View v, float weight) {
-        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) v.getLayoutParams();
-        lp.weight = weight;
-        v.setLayoutParams(lp);
+        cleanerPct.setText(usedPct + "%");
+        cleanerRing.setProgress(usedPct);
+        cleanerText.setText(String.format(Locale.US, "%.1f ГБ", avail / 1073741824.0));
+        cleanerTotal.setText(Lang.t(this, "свободно из ")
+                + String.format(Locale.US, "%.1f ГБ", total / 1073741824.0));
     }
 
     private void cycleCity() {
@@ -745,6 +766,7 @@ public class MainActivity extends Activity {
 
     private void fillFavorites() {
         favRow.removeAllViews();
+        favRow.addView(buildAppsTile(), tileParams());
         List<String> hidden = prefs.getHidden();
         int shown = 0;
         for (String pkg : prefs.getFavorites()) {
@@ -793,6 +815,43 @@ public class MainActivity extends Activity {
         return out;
     }
 
+    /** First favourite: a tile that scrolls down to the list of all apps. */
+    private View buildAppsTile() {
+        LinearLayout tile = new LinearLayout(this);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(Gravity.CENTER_HORIZONTAL);
+        ImageView art = new ImageView(this);
+        art.setImageResource(R.drawable.ic_apps);
+        art.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        int ip = Ui.dp(this, 26);
+        art.setPadding(ip, ip, ip, ip);
+        art.setColorFilter(theme.accent);
+        art.setBackground(accentSurface());
+        Ui.roundClip(art, Ui.dp(this, 24));
+        tile.addView(art, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 112 * prefs.iconScale())));
+        TextView label = Ui.text(this, Lang.t(this, "Приложения"), 15, theme.text, false);
+        label.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = Ui.dp(this, 10);
+        tile.addView(label, lp);
+        Ui.makeFocusable(art, this, this::accentSurface, theme.accent);
+        art.setOnClickListener(v -> {
+            if (mainScroll != null && appGrid != null) {
+                mainScroll.smoothScrollTo(0, appGrid.getTop());
+            }
+        });
+        return tile;
+    }
+
+    /** Glass tile with a thin accent border, used for the apps button. */
+    private GradientDrawable accentSurface() {
+        GradientDrawable g = theme.surface(this, 24);
+        g.setStroke(Ui.dp(this, 2), theme.accent);
+        return g;
+    }
+
     private LinearLayout.LayoutParams tileParams() {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 Ui.dp(this, 168), ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -808,16 +867,18 @@ public class MainActivity extends Activity {
         tile.setGravity(Gravity.CENTER_HORIZONTAL);
 
         final IconPack.Entry pack = IconPack.forLabel(app.label);
-        final int radius = Ui.dp(this, 26);
+        final int radius = Ui.dp(this, 24);
         ImageView art = new ImageView(this);
         if (pack != null) {
             art.setImageResource(pack.glyph);
             art.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            art.setBackground(Ui.box(this, pack.color, 26));
+            art.setBackground(Ui.box(this, pack.color, 24));
         } else {
             art.setImageDrawable(app.icon);
-            art.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            art.setBackground(theme.surface(this, 26));
+            art.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            int ip = Ui.dp(this, 22);
+            art.setPadding(ip, ip, ip, ip);
+            art.setBackground(theme.surface(this, 24));
         }
         Ui.roundClip(art, radius);
         // Wide, horizontal tile: the full width of the cell, a short height.
@@ -833,7 +894,7 @@ public class MainActivity extends Activity {
         tile.addView(label, lp);
 
         Ui.makeFocusable(art, this,
-                () -> pack != null ? Ui.box(this, pack.color, 26) : theme.surface(this, 26),
+                () -> pack != null ? Ui.box(this, pack.color, 24) : theme.surface(this, 24),
                 theme.accent);
         // Short OK opens the app; long OK opens the action menu.
         art.setOnClickListener(v -> launch(app.pkg));

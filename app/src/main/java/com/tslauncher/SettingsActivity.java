@@ -136,6 +136,8 @@ public class SettingsActivity extends Activity {
     private void buildTheme() {
         // Theme
         String currentTheme = prefs.getTheme();
+        addOption(content, mark(Theme.AURORA.equals(currentTheme), Lang.t(this, "Аврора")),
+                () -> setTheme(Theme.AURORA), null);
         addOption(content, mark(Theme.DARK.equals(currentTheme), Lang.t(this, "Тёмная")),
                 () -> setTheme(Theme.DARK), null);
         addOption(content, mark(Theme.LIGHT.equals(currentTheme), Lang.t(this, "Светлая")),
