@@ -485,13 +485,16 @@ public class MainActivity extends Activity {
     private View buildClockCard() {
         LinearLayout card = newCard();
         clockTime = Ui.text(this, "--:--", 64, theme.text, true);
-        clockDate = Ui.text(this, "", 16, theme.text, false);
+        clockTime.setGravity(Gravity.CENTER);
+        clockDate = singleLine("", 15, theme.text, false);
+        clockDate.setGravity(Gravity.CENTER);
         clockDate.setPadding(Ui.dp(this, 14), Ui.dp(this, 6), Ui.dp(this, 14), Ui.dp(this, 6));
         clockDate.setBackground(Ui.box(this, 0x33FFFFFF, 14));
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         dlp.topMargin = Ui.dp(this, 10);
-        card.addView(clockTime);
+        card.addView(clockTime, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         card.addView(clockDate, dlp);
         return card;
     }
