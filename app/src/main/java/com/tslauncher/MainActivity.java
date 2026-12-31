@@ -86,6 +86,8 @@ public class MainActivity extends Activity {
     private TextView weatherCity;
     private ImageView weatherIcon;
     private ImageView headerBlur;
+    private ImageView favBlur;
+    private View favPanel;
     private View headerPanel;
     private TextView weatherTemp;
     private TextView weatherDesc;
@@ -264,6 +266,8 @@ public class MainActivity extends Activity {
         cleanerRest = null;
         weatherIcon = null;
         headerBlur = null;
+        favBlur = null;
+        favPanel = null;
         headerPanel = null;
         rootFrame = new FrameLayout(this);
         applyWallpaper();
@@ -282,7 +286,23 @@ public class MainActivity extends Activity {
         HorizontalScrollView favScroll = new HorizontalScrollView(this);
         favScroll.setHorizontalScrollBarEnabled(false);
         favScroll.addView(favRow);
-        column.addView(favScroll);
+        // Light blur behind the favourites row: a blurred copy of the wallpaper, a faint tint, then the row.
+        FrameLayout favFrame = new FrameLayout(this);
+        favBlur = new ImageView(this);
+        favBlur.setScaleType(ImageView.ScaleType.FIT_XY);
+        favBlur.setRenderEffect(RenderEffect.createBlurEffect(8f, 8f, Shader.TileMode.CLAMP));
+        favFrame.addView(favBlur, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        View favTint = new View(this);
+        favTint.setBackground(Ui.box(this, (0x59 << 24) | (theme.card & 0xFFFFFF), 18));
+        favFrame.addView(favTint, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        favFrame.addView(favScroll, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        Ui.roundClip(favFrame, Ui.dp(this, 18));
+        favPanel = favFrame;
+        favFrame.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> updateFavBlur());
+        column.addView(favFrame);
 
         column.addView(Ui.heading(this, Lang.t(this, "Все приложения"), theme.textSecondary));
         appGrid = new GridLayout(this);
@@ -291,7 +311,7 @@ public class MainActivity extends Activity {
 
         ScrollView scroll = new ScrollView(this);
         scroll.addView(column);
-        scroll.setOnScrollChangeListener((v, x, y, oldX, oldY) -> updateHeaderBlur());
+        scroll.setOnScrollChangeListener((v, x, y, oldX, oldY) -> updateBlurs());
         rootFrame.addView(scroll, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(rootFrame);
@@ -343,7 +363,7 @@ public class MainActivity extends Activity {
         Ui.roundClip(panel, Ui.dp(this, 18));
         headerBlur = blur;
         headerPanel = panel;
-        panel.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> updateHeaderBlur());
+        panel.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> updateBlurs());
         row.addView(panel, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return row;
     }
@@ -369,26 +389,46 @@ public class MainActivity extends Activity {
      * Draws the part of the wallpaper that lies behind the header panel into a bitmap;
      * the blur effect on that view then makes it look frosted. Called on layout, scroll and wallpaper change.
      */
+    private void updateBlurs() {
+        updateHeaderBlur();
+        updateFavBlur();
+    }
+
     private void updateHeaderBlur() {
-        if (headerBlur == null || headerPanel == null || rootFrame == null) {
+        drawBlur(headerPanel, headerBlur, 1);
+    }
+
+    private void updateFavBlur() {
+        // The favourites area is wide, so it is drawn at a quarter size; the blur hides the difference.
+        drawBlur(favPanel, favBlur, 4);
+    }
+
+    /**
+     * Draws the part of the wallpaper that lies behind an area into a bitmap of 1/downscale size;
+     * the blur effect on the target view then makes it look frosted.
+     */
+    private void drawBlur(View area, ImageView target, int downscale) {
+        if (target == null || area == null || rootFrame == null) {
             return;
         }
         Drawable wallpaper = rootFrame.getBackground();
-        int w = headerPanel.getWidth();
-        int h = headerPanel.getHeight();
+        int w = area.getWidth();
+        int h = area.getHeight();
         if (wallpaper == null || w <= 0 || h <= 0) {
             return;
         }
-        int[] panelAt = new int[2];
+        int[] areaAt = new int[2];
         int[] rootAt = new int[2];
-        headerPanel.getLocationInWindow(panelAt);
+        area.getLocationInWindow(areaAt);
         rootFrame.getLocationInWindow(rootAt);
-        Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Bitmap bitmap = Bitmap.createBitmap(Math.max(1, w / downscale), Math.max(1, h / downscale),
+                Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
-        canvas.translate(rootAt[0] - panelAt[0], rootAt[1] - panelAt[1]);
+        canvas.scale(1f / downscale, 1f / downscale);
+        canvas.translate(rootAt[0] - areaAt[0], rootAt[1] - areaAt[1]);
         wallpaper.setBounds(0, 0, rootFrame.getWidth(), rootFrame.getHeight());
         wallpaper.draw(canvas);
-        headerBlur.setImageBitmap(bitmap);
+        target.setImageBitmap(bitmap);
     }
 
     /** Light frosted-glass panel behind the header icons: translucent theme colour with a light edge. */
@@ -647,7 +687,7 @@ public class MainActivity extends Activity {
                 if (bitmap != null) {
                     ui.post(() -> {
                         rootFrame.setBackground(new BitmapDrawable(getResources(), bitmap));
-                        updateHeaderBlur();
+                        updateBlurs();
                     });
                 }
             });
@@ -661,7 +701,7 @@ public class MainActivity extends Activity {
                 if (bitmap != null) {
                     ui.post(() -> {
                         rootFrame.setBackground(new BitmapDrawable(getResources(), bitmap));
-                        updateHeaderBlur();
+                        updateBlurs();
                     });
                 }
             });
