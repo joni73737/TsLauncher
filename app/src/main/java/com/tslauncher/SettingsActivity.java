@@ -408,7 +408,7 @@ public class SettingsActivity extends Activity {
         addWallpaperTab(tabs, Lang.t(this, "Заставка"), 1);
         content.addView(tabs, matchWrap());
         if (wallpaperTab == 1) {
-            content.addView(Ui.text(this, Lang.t(this, "Заставка появится в следующей версии."), 16, theme.textSecondary, false));
+            hintLine(content, Lang.t(this, "Заставка появится в следующей версии."));
             return;
         }
         // Categories from Wikimedia Commons: a heading with a count, then a row of pictures.
@@ -427,11 +427,12 @@ public class SettingsActivity extends Activity {
 
     private void addWallpaperTab(LinearLayout parent, String label, final int index) {
         boolean selected = wallpaperTab == index;
-        TextView t = Ui.text(this, label, 18, selected ? theme.accent : theme.textSecondary, selected);
+        // Same look as the left menu: the open tab has a light backdrop and bold text.
+        TextView t = Ui.text(this, label, 18, theme.text, selected);
         int p = Ui.dp(this, 14);
         t.setPadding(p, p, p, p);
         t.setGravity(Gravity.CENTER);
-        Ui.makeFocusable(t, this, () -> theme.surface(this, 14), theme.accent);
+        Ui.makeFocusable(t, this, () -> Ui.box(this, selected ? 0x33FFFFFF : 0x00000000, 14), theme.accent);
         t.setOnClickListener(v -> {
             wallpaperTab = index;
             build();
@@ -448,7 +449,7 @@ public class SettingsActivity extends Activity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(0, Ui.dp(this, 22), 0, Ui.dp(this, 10));
-        row.addView(Ui.text(this, title, 22, theme.text, true),
+        row.addView(Ui.text(this, title, 20, theme.text, true),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (count >= 0) {
             TextView badge = Ui.text(this, String.valueOf(count), 14, theme.textSecondary, false);
@@ -509,7 +510,7 @@ public class SettingsActivity extends Activity {
         }
         card.addView(frame, new LinearLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView caption = Ui.text(this, pic.title, 16, theme.text, false);
+        TextView caption = Ui.text(this, pic.title, 18, theme.text, false);
         caption.setSingleLine(true);
         caption.setEllipsize(TextUtils.TruncateAt.END);
         caption.setPadding(Ui.dp(this, 4), Ui.dp(this, 8), Ui.dp(this, 4), 0);
