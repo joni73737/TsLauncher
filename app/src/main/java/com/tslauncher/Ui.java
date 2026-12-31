@@ -72,4 +72,25 @@ final class Ui {
             view.setBackground(g);
         });
     }
+
+    /**
+     * Like {@link #makeFocusable}, but the focused view's border is also grown:
+     * {@code grow} is scaled up slightly while the view has focus, so the tile stands out on any wallpaper.
+     */
+    static void makeFocusable(final View v, final Context c,
+                              final Supplier<GradientDrawable> resting, final int stroke, final View grow) {
+        makeFocusable(v, c, resting, stroke);
+        v.setOnFocusChangeListener((view, hasFocus) -> {
+            GradientDrawable g = resting.get();
+            if (hasFocus) {
+                g.setStroke(dp(c, 3), stroke);
+            }
+            view.setBackground(g);
+            float s = hasFocus ? 1.06f : 1f;
+            if (hasFocus) {
+                grow.bringToFront();
+            }
+            grow.animate().scaleX(s).scaleY(s).setDuration(120).start();
+        });
+    }
 }

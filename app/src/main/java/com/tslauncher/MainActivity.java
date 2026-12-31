@@ -288,10 +288,10 @@ public class MainActivity extends Activity {
 
         appGrid = new GridLayout(this);
         appGrid.setColumnCount(prefs.getGrid());
-        // Space between the widgets and the app grid, so the icons do not sit against the cards.
+        // The app grid starts low on the screen, below the widgets, as in the reference launcher.
         LinearLayout.LayoutParams gridLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        gridLp.topMargin = Ui.dp(this, 32);
+        gridLp.topMargin = (int) (getResources().getDisplayMetrics().heightPixels * 0.2f);
         column.addView(appGrid, gridLp);
 
         ScrollView scroll = new ScrollView(this);
@@ -902,9 +902,10 @@ public class MainActivity extends Activity {
         lp.topMargin = Ui.dp(this, 10);
         tile.addView(label, lp);
 
+        // The focused app grows slightly (the whole tile, label included) and gets the accent border.
         Ui.makeFocusable(art, this,
                 () -> pack != null ? Ui.box(this, pack.color, 24) : theme.surface(this, 24),
-                theme.accent);
+                theme.accent, tile);
         // Short OK opens the app; long OK opens the action menu.
         art.setOnClickListener(v -> launch(app.pkg));
         art.setLongClickable(true);
