@@ -560,20 +560,41 @@ public class MainActivity extends Activity {
             index = 0;
         }
         final City city = cities.get(index);
+        final String key = WeatherClient.key(city.lat, city.lon, "current");
         weatherCity.setText(city.name);
-        weatherDesc.setText(Lang.t(this, "Обновляю…"));
+        // Show the last saved reading straight away, so the card works without internet.
+        String cached = prefs.getWeatherCache(key);
+        if (cached != null) {
+            showCachedWeather(cached, prefs.getWeatherCacheTime(key));
+        } else {
+            weatherDesc.setText(Lang.t(this, "Обновляю…"));
+        }
         bg.execute(() -> {
             try {
-                WeatherClient.Current w = WeatherClient.fetchCurrent(city.lat, city.lon);
+                String json = WeatherClient.fetchCurrentJson(city.lat, city.lon);
+                prefs.putWeatherCache(key, json);
+                WeatherClient.Current w = WeatherClient.parseCurrent(json);
                 ui.post(() -> showWeather(w));
             } catch (Exception e) {
                 ui.post(() -> {
-                    if (weatherDesc != null) {
+                    if (weatherDesc != null && prefs.getWeatherCache(key) == null) {
                         weatherDesc.setText(Lang.t(this, "Нет связи с сервером погоды"));
                     }
                 });
             }
         });
+    }
+
+    /** Shows a saved reading with the time it was saved; replaced by live data when it arrives. */
+    private void showCachedWeather(String json, long savedAt) {
+        try {
+            WeatherClient.Current w = WeatherClient.parseCurrent(json);
+            showWeather(w);
+            weatherDetails.setText(weatherDetails.getText() + "\n" + Lang.t(this, "Последние данные: ")
+                    + new SimpleDateFormat("HH:mm", Locale.US).format(new Date(savedAt)));
+        } catch (Exception ignored) {
+            // A damaged saved reading is simply not shown.
+        }
     }
 
     private void showWeather(WeatherClient.Current w) {

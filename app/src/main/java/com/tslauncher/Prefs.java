@@ -165,6 +165,19 @@ final class Prefs {
         sp.edit().putString(KEY_RECENT, String.join(",", list)).apply();
     }
 
+    /** Last weather response for a key, so the weather still shows without a connection. */
+    void putWeatherCache(String key, String json) {
+        sp.edit().putString("wx_" + key, json).putLong("wx_time_" + key, System.currentTimeMillis()).apply();
+    }
+
+    String getWeatherCache(String key) {
+        return sp.getString("wx_" + key, null);
+    }
+
+    long getWeatherCacheTime(String key) {
+        return sp.getLong("wx_time_" + key, 0L);
+    }
+
     String exportJson() {
         try {
             JSONObject o = new JSONObject();

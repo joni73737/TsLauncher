@@ -28,22 +28,6 @@ final class WeatherClient {
         int code;
     }
 
-    static Current fetchCurrent(double lat, double lon) throws Exception {
-        String url = String.format(Locale.US,
-                "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
-                        + "&current=temperature_2m,relative_humidity_2m,weather_code,"
-                        + "wind_speed_10m,pressure_msl&timezone=auto",
-                lat, lon);
-        JSONObject cur = new JSONObject(get(url)).getJSONObject("current");
-        Current c = new Current();
-        c.temp = cur.getDouble("temperature_2m");
-        c.humidity = cur.getInt("relative_humidity_2m");
-        c.wind = cur.getDouble("wind_speed_10m");
-        c.pressure = cur.getDouble("pressure_msl");
-        c.code = cur.getInt("weather_code");
-        return c;
-    }
-
     /** One day of the daily forecast. rain is the max chance of precipitation in %, or -1 if unknown. */
     static final class Day {
         String date;
@@ -53,14 +37,43 @@ final class WeatherClient {
         int rain;
     }
 
-    /** Ten-day daily forecast (no hourly data). */
-    static List<Day> fetchDaily(double lat, double lon) throws Exception {
+    /** Cache key for a city's weather, e.g. "current_38.5600_68.7700". */
+    static String key(double lat, double lon, String kind) {
+        return String.format(Locale.US, "%s_%.4f_%.4f", kind, lat, lon);
+    }
+
+    static String fetchCurrentJson(double lat, double lon) throws Exception {
+        String url = String.format(Locale.US,
+                "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
+                        + "&current=temperature_2m,relative_humidity_2m,weather_code,"
+                        + "wind_speed_10m,pressure_msl&timezone=auto",
+                lat, lon);
+        return get(url);
+    }
+
+    static Current parseCurrent(String json) throws Exception {
+        JSONObject cur = new JSONObject(json).getJSONObject("current");
+        Current c = new Current();
+        c.temp = cur.getDouble("temperature_2m");
+        c.humidity = cur.getInt("relative_humidity_2m");
+        c.wind = cur.getDouble("wind_speed_10m");
+        c.pressure = cur.getDouble("pressure_msl");
+        c.code = cur.getInt("weather_code");
+        return c;
+    }
+
+    /** Ten-day daily forecast (no hourly data), as raw JSON. */
+    static String fetchDailyJson(double lat, double lon) throws Exception {
         String url = String.format(Locale.US,
                 "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f"
                         + "&daily=weather_code,temperature_2m_max,temperature_2m_min,"
                         + "precipitation_probability_max&forecast_days=10&timezone=auto",
                 lat, lon);
-        JSONObject daily = new JSONObject(get(url)).getJSONObject("daily");
+        return get(url);
+    }
+
+    static List<Day> parseDaily(String json) throws Exception {
+        JSONObject daily = new JSONObject(json).getJSONObject("daily");
         JSONArray time = daily.getJSONArray("time");
         JSONArray codes = daily.getJSONArray("weather_code");
         JSONArray maxs = daily.getJSONArray("temperature_2m_max");

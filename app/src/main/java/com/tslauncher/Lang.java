@@ -18,7 +18,7 @@ final class Lang {
             {"Загрузка…","Loading…"},{"Очистить","Clean"},{"Очищаю…","Cleaning…"},{"Нет связи с сервером погоды","Weather server unavailable"},{"Обновляю…","Updating…"},{"Открыть","Open"},{"Убрать из избранного","Remove from favorites"},{"В избранное","Add to favorites"},{"Переместить","Move"},{"Скрыть","Hide"},{"Информация о приложении","App info"},{"Удалить","Uninstall"},{"Отмена","Cancel"},
             {"Стрелками переместите приложение, OK — готово","Use arrows to move the app, press OK when done"},{"Это приложение нельзя открыть","This app can't be opened"},{"Убрано из избранного","Removed from favorites"},{"Добавлено в избранное","Added to favorites"},{"Скрыто. Вернуть можно в настройках","Hidden. Restore it in Settings"},{"Системное приложение нельзя удалить","System apps can't be uninstalled"},{"Этот раздел недоступен на вашей приставке","This section isn't available on this TV box"},
             {"Язык / Language","Language / Язык"},{"Влажность %d%%  ·  Ветер %.0f км/ч  ·  Давление %.0f гПа","Humidity %d%%  ·  Wind %.0f km/h  ·  Pressure %.0f hPa"},{"%d%% занято\nСвободно ","%d%% used\nFree "},{"Обновляю…","Updating…"},{"Загрузка…","Loading…"},{"Русский","Russian"},{"English","English"},{"Язык изменён","Language changed"},
-            {"Прогноз на 10 дней","10-day forecast"},{"Сегодня","Today"},{"Осадки","Rain"},{"Назад","Back"}
+            {"Прогноз на 10 дней","10-day forecast"},{"Сегодня","Today"},{"Осадки","Rain"},{"Назад","Back"},{"Последние данные: ","Last data: "}
         };
         for (String[] p : pairs) EN.put(p[0], p[1]);
     }
