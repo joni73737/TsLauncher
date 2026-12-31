@@ -200,6 +200,11 @@ public class SettingsActivity extends Activity {
         addOption(content, mark("grad0".equals(wp), Lang.t(this, "Градиент 1")), () -> setWallpaper("grad0"), null);
         addOption(content, mark("grad1".equals(wp), Lang.t(this, "Градиент 2")), () -> setWallpaper("grad1"), null);
         addOption(content, mark("grad2".equals(wp), Lang.t(this, "Градиент 3")), () -> setWallpaper("grad2"), null);
+        for (int i = 0; i < Prefs.ONLINE_WALLPAPERS.length; i++) {
+            final String id = Prefs.ONLINE_WALLPAPERS[i];
+            addOption(content, mark((Prefs.ONLINE_PREFIX + id).equals(wp), Lang.t(this, "Онлайн ") + (i + 1)),
+                    () -> setWallpaper(Prefs.ONLINE_PREFIX + id), null);
+        }
         addOption(content, mark("custom".equals(wp), Lang.t(this, "Своё изображение")), this::pickImage, null);
 
     }

@@ -36,7 +36,12 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -621,6 +626,20 @@ public class MainActivity extends Activity {
     /** Applies the chosen wallpaper: theme background, a gradient preset or the user's image. */
     private void applyWallpaper() {
         String wp = prefs.getWallpaper();
+        if (wp.startsWith(Prefs.ONLINE_PREFIX)) {
+            final String id = wp.substring(Prefs.ONLINE_PREFIX.length());
+            bg.execute(() -> {
+                final Bitmap bitmap = loadOnlineWallpaper(id);
+                if (bitmap != null) {
+                    ui.post(() -> {
+                        rootFrame.setBackground(new BitmapDrawable(getResources(), bitmap));
+                        updateHeaderBlur();
+                    });
+                }
+            });
+            rootFrame.setBackground(theme.backdrop());
+            return;
+        }
         if ("custom".equals(wp) && prefs.getWallpaperUri() != null) {
             final String uri = prefs.getWallpaperUri();
             bg.execute(() -> {
@@ -643,6 +662,37 @@ public class MainActivity extends Activity {
             }
         }
         rootFrame.setBackground(theme.backdrop());
+    }
+
+    /** Downloads a preset wallpaper once and keeps it on the device, so it works offline afterwards. */
+    private Bitmap loadOnlineWallpaper(String id) {
+        File file = new File(getCacheDir(), "wallpaper_" + id + ".jpg");
+        try {
+            if (!file.exists()) {
+                HttpURLConnection conn = (HttpURLConnection) new URL(Prefs.onlineWallpaperUrl(id)).openConnection();
+                conn.setConnectTimeout(8000);
+                conn.setReadTimeout(15000);
+                try (InputStream in = conn.getInputStream(); OutputStream out = new FileOutputStream(file)) {
+                    byte[] buffer = new byte[8192];
+                    int read;
+                    while ((read = in.read(buffer)) != -1) {
+                        out.write(buffer, 0, read);
+                    }
+                } finally {
+                    conn.disconnect();
+                }
+            }
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inSampleSize = 2;
+            Bitmap bitmap = BitmapFactory.decodeFile(file.getAbsolutePath(), opts);
+            if (bitmap == null) {
+                file.delete();
+            }
+            return bitmap;
+        } catch (Exception e) {
+            file.delete();
+            return null;
+        }
     }
 
     /** Decodes the user's image at reduced size, so it fits in memory on a TV box. */

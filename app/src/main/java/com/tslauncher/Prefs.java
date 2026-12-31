@@ -178,6 +178,15 @@ final class Prefs {
         return sp.getLong("wx_time_" + key, 0L);
     }
 
+    /** Prefix of a wallpaper value that is an online preset, e.g. "online:10". */
+    static final String ONLINE_PREFIX = "online:";
+    /** Lorem Picsum photo ids of the built-in online wallpapers. */
+    static final String[] ONLINE_WALLPAPERS = {"10", "15", "29", "42", "53", "65"};
+
+    static String onlineWallpaperUrl(String id) {
+        return "https://picsum.photos/id/" + id + "/1920/1080";
+    }
+
     String exportJson() {
         try {
             JSONObject o = new JSONObject();
