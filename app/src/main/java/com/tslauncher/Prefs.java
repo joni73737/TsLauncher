@@ -9,7 +9,9 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** Stores theme, weather cities, favourites, hidden apps and the app order. */
 final class Prefs {
@@ -111,6 +113,75 @@ final class Prefs {
     }
 
     /** Package names in the order chosen by the user. */
+    /** A folder on the app grid: a name and the packages inside it. */
+    static final class Folder {
+        final String id;
+        final String name;
+        final List<String> pkgs;
+
+        Folder(String id, String name, List<String> pkgs) {
+            this.id = id;
+            this.name = name;
+            this.pkgs = pkgs;
+        }
+    }
+
+    private static final String KEY_FOLDERS = "folders";
+
+    List<Folder> getFolders() {
+        List<Folder> out = new ArrayList<>();
+        try {
+            JSONArray arr = new JSONArray(sp.getString(KEY_FOLDERS, "[]"));
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.getJSONObject(i);
+                JSONArray members = o.getJSONArray("pkgs");
+                List<String> pkgs = new ArrayList<>();
+                for (int j = 0; j < members.length(); j++) {
+                    pkgs.add(members.getString(j));
+                }
+                out.add(new Folder(o.getString("id"), o.getString("name"), pkgs));
+            }
+        } catch (JSONException e) {
+            // Keep whatever could be read.
+        }
+        return out;
+    }
+
+    void saveFolders(List<Folder> folders) {
+        JSONArray arr = new JSONArray();
+        try {
+            for (Folder f : folders) {
+                JSONObject o = new JSONObject();
+                o.put("id", f.id);
+                o.put("name", f.name);
+                o.put("pkgs", new JSONArray(f.pkgs));
+                arr.put(o);
+            }
+        } catch (JSONException e) {
+            return;
+        }
+        sp.edit().putString(KEY_FOLDERS, arr.toString()).commit();
+    }
+
+    /** Packages that are inside some folder (they are not shown on the grid itself). */
+    Set<String> folderMembers() {
+        Set<String> out = new HashSet<>();
+        for (Folder f : getFolders()) {
+            out.addAll(f.pkgs);
+        }
+        return out;
+    }
+
+    /** The id of the folder that holds this package, or null. */
+    String folderOf(String pkg) {
+        for (Folder f : getFolders()) {
+            if (f.pkgs.contains(pkg)) {
+                return f.id;
+            }
+        }
+        return null;
+    }
+
     List<String> getOrder() {
         return splitList(sp.getString(KEY_ORDER, ""));
     }

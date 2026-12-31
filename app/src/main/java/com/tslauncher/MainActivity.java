@@ -79,6 +79,8 @@ public class MainActivity extends Activity {
     private FrameLayout rootFrame;
     private FrameLayout menuOverlay;
     /** Package being moved with the D-pad, or null when not in move mode. */
+    /** Prefix of an entry in the app order that stands for a folder, e.g. "folder:f123". */
+    private static final String FOLDER_PREFIX = "folder:";
     private String movingPkg;
 
     private TextView clockTime;
@@ -234,6 +236,10 @@ public class MainActivity extends Activity {
                 }
                 apps.add(new AppInfo(pkg, ri.loadLabel(pm).toString(), ri.loadIcon(pm)));
             }
+        }
+        // Folders take their place in the grid like apps do.
+        for (Prefs.Folder f : prefs.getFolders()) {
+            apps.add(new AppInfo(FOLDER_PREFIX + f.id, f.name, null));
         }
         // Apps keep the order the user chose; new apps go to the end, sorted by name.
         final List<String> order = prefs.getOrder();
@@ -816,9 +822,10 @@ public class MainActivity extends Activity {
     /** Apps that are not hidden, in the order the user chose. */
     private List<AppInfo> visibleApps() {
         List<String> hidden = prefs.getHidden();
+        Set<String> members = prefs.folderMembers();
         List<AppInfo> out = new ArrayList<>();
         for (AppInfo app : apps) {
-            if (!hidden.contains(app.pkg)) {
+            if (!hidden.contains(app.pkg) && !members.contains(app.pkg)) {
                 out.add(app);
             }
         }
@@ -835,6 +842,9 @@ public class MainActivity extends Activity {
 
     /** App tile: a large rounded icon that fills the tile, with the name below it. */
     private View createTile(AppInfo app) {
+        if (app.pkg.startsWith(FOLDER_PREFIX)) {
+            return createFolderTile(app);
+        }
         LinearLayout tile = new LinearLayout(this);
         tile.setOrientation(LinearLayout.VERTICAL);
         tile.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -893,6 +903,12 @@ public class MainActivity extends Activity {
         addMenuOption(panel, isFavorite ? R.drawable.ic_star : R.drawable.ic_star_outline,
                 isFavorite ? "Убрать из избранного" : "В избранное", () -> toggleFavorite(app.pkg));
         addMenuOption(panel, R.drawable.ic_move, Lang.t(this, "Переместить"), () -> startMove(app.pkg));
+        String folderId = prefs.folderOf(app.pkg);
+        if (folderId == null) {
+            addMenuOption(panel, 0, Lang.t(this, "В папку"), () -> showFolderPicker(app.pkg));
+        } else {
+            addMenuOption(panel, 0, Lang.t(this, "Вынуть из папки"), () -> removeFromFolder(app.pkg));
+        }
         addMenuOption(panel, R.drawable.ic_hide, Lang.t(this, "Скрыть"), () -> hideApp(app.pkg));
         addMenuOption(panel, R.drawable.ic_info, Lang.t(this, "Информация о приложении"), () -> openAppInfo(app.pkg));
         addMenuOption(panel, R.drawable.ic_delete, Lang.t(this, "Удалить"), () -> uninstall(app.pkg));
@@ -948,6 +964,237 @@ public class MainActivity extends Activity {
         });
         panel.addView(row);
         return row;
+    }
+
+    // ---- Folders ---------------------------------------------------------------------
+
+    private Prefs.Folder findFolder(String id) {
+        for (Prefs.Folder f : prefs.getFolders()) {
+            if (f.id.equals(id)) {
+                return f;
+            }
+        }
+        return null;
+    }
+
+    /** Opens a panel over the launcher, like the action menu. Returns the panel to fill. */
+    private LinearLayout openPanel(String title, int widthDp) {
+        hideMenu();
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        int p = Ui.dp(this, 16);
+        panel.setPadding(p, p, p, p);
+        panel.setBackground(Ui.box(this, panelColor(), 20));
+        panel.addView(Ui.text(this, title, 20, theme.text, true));
+        FrameLayout overlay = new FrameLayout(this);
+        overlay.setBackgroundColor(0xB3000000);
+        overlay.addView(panel, new FrameLayout.LayoutParams(
+                Ui.dp(this, widthDp), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        rootFrame.addView(overlay, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        menuOverlay = overlay;
+        return panel;
+    }
+
+    /** Folder tile: a transparent glass square with up to four icons from inside, and the name below. */
+    private View createFolderTile(AppInfo entry) {
+        final String id = entry.pkg.substring(FOLDER_PREFIX.length());
+        Prefs.Folder folder = findFolder(id);
+        if (folder == null) {
+            return new View(this);
+        }
+        LinearLayout tile = new LinearLayout(this);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(Gravity.CENTER_HORIZONTAL);
+
+        int artH = Ui.dp(this, 112 * prefs.iconScale());
+        FrameLayout art = new FrameLayout(this);
+        art.setBackground(theme.surface(this, 24));
+        Ui.roundClip(art, Ui.dp(this, 24));
+        int mini = (artH - Ui.dp(this, 16)) / 2 - Ui.dp(this, 8);
+        LinearLayout grid = new LinearLayout(this);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        for (int row = 0; row < 2; row++) {
+            LinearLayout line = new LinearLayout(this);
+            line.setOrientation(LinearLayout.HORIZONTAL);
+            for (int col = 0; col < 2; col++) {
+                int index = row * 2 + col;
+                String pkg = index < folder.pkgs.size() ? folder.pkgs.get(index) : null;
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(mini, mini);
+                int m = Ui.dp(this, 4);
+                lp.setMargins(m, m, m, m);
+                line.addView(miniIcon(pkg), lp);
+            }
+            grid.addView(line);
+        }
+        art.addView(grid, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        tile.addView(art, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, artH));
+
+        TextView label = Ui.text(this, folder.name, 15, theme.text, false);
+        label.setSingleLine(true);
+        label.setEllipsize(TextUtils.TruncateAt.END);
+        label.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        llp.topMargin = Ui.dp(this, 10);
+        tile.addView(label, llp);
+
+        Ui.makeFocusable(art, this, () -> theme.surface(this, 24), theme.accent);
+        art.setOnClickListener(v -> openFolder(id));
+        art.setLongClickable(true);
+        art.setOnLongClickListener(v -> {
+            showFolderMenu(id);
+            return true;
+        });
+        return tile;
+    }
+
+    /** One small icon inside a folder tile; an empty slot when there is no app. */
+    private ImageView miniIcon(String pkg) {
+        ImageView iv = new ImageView(this);
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        AppInfo app = pkg == null ? null : findApp(pkg);
+        if (app == null) {
+            iv.setBackground(theme.surface(this, 8));
+            return iv;
+        }
+        IconPack.Entry pack = IconPack.forLabel(app.label);
+        if (pack != null) {
+            iv.setImageResource(pack.glyph);
+            iv.setBackground(Ui.box(this, pack.color, 8));
+        } else {
+            iv.setImageDrawable(app.icon);
+        }
+        Ui.roundClip(iv, Ui.dp(this, 8));
+        return iv;
+    }
+
+    private void openFolder(String id) {
+        Prefs.Folder folder = findFolder(id);
+        if (folder == null) {
+            return;
+        }
+        LinearLayout panel = openPanel(folder.name, 820);
+        GridLayout grid = new GridLayout(this);
+        grid.setColumnCount(4);
+        View first = null;
+        for (String pkg : folder.pkgs) {
+            AppInfo app = findApp(pkg);
+            if (app == null || prefs.getHidden().contains(pkg)) {
+                continue;
+            }
+            View tile = createTile(app);
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+            lp.width = Ui.dp(this, 170);
+            lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            int m = Ui.dp(this, 8);
+            lp.setMargins(m, m, m, m);
+            grid.addView(tile, lp);
+            if (first == null) {
+                first = ((ViewGroup) tile).getChildAt(0);
+            }
+        }
+        panel.addView(grid);
+        if (first == null) {
+            panel.addView(Ui.text(this, Lang.t(this, "В папке пока пусто"), 16, theme.textSecondary, false));
+        }
+        View close = addMenuOption(panel, 0, Lang.t(this, "Закрыть"), null);
+        (first != null ? first : close).requestFocus();
+    }
+
+    private void showFolderMenu(final String id) {
+        Prefs.Folder folder = findFolder(id);
+        if (folder == null) {
+            return;
+        }
+        LinearLayout panel = openPanel(folder.name, 460);
+        View first = addMenuOption(panel, R.drawable.ic_play, Lang.t(this, "Открыть"), () -> openFolder(id));
+        addMenuOption(panel, R.drawable.ic_move, Lang.t(this, "Переместить"), () -> startMove(FOLDER_PREFIX + id));
+        addMenuOption(panel, R.drawable.ic_delete, Lang.t(this, "Удалить папку"), () -> deleteFolder(id));
+        addMenuOption(panel, 0, Lang.t(this, "Отмена"), null);
+        first.requestFocus();
+    }
+
+    /** Choose a folder for an app, or make a new one. */
+    private void showFolderPicker(final String pkg) {
+        LinearLayout panel = openPanel(Lang.t(this, "В папку"), 460);
+        View first = null;
+        for (Prefs.Folder f : prefs.getFolders()) {
+            View v = addMenuOption(panel, 0, f.name, () -> addToFolder(pkg, f.id));
+            if (first == null) {
+                first = v;
+            }
+        }
+        View create = addMenuOption(panel, 0, Lang.t(this, "Новая папка"), () -> createFolder(pkg));
+        if (first == null) {
+            first = create;
+        }
+        addMenuOption(panel, 0, Lang.t(this, "Отмена"), null);
+        first.requestFocus();
+    }
+
+    /** A new folder takes the place of the app in the grid; the app moves inside it. */
+    private void createFolder(String pkg) {
+        List<Prefs.Folder> folders = prefs.getFolders();
+        String id = "f" + System.currentTimeMillis();
+        List<String> members = new ArrayList<>();
+        members.add(pkg);
+        Prefs.Folder folder = new Prefs.Folder(id, Lang.t(this, "Папка ") + (folders.size() + 1), members);
+        folders.add(folder);
+        prefs.saveFolders(folders);
+        int at = -1;
+        for (int i = 0; i < apps.size(); i++) {
+            if (apps.get(i).pkg.equals(pkg)) {
+                at = i;
+                break;
+            }
+        }
+        apps.add(at >= 0 ? at : apps.size(), new AppInfo(FOLDER_PREFIX + id, folder.name, null));
+        saveOrder();
+        fillApps();
+        toast(Lang.t(this, "Папка создана"));
+    }
+
+    private void addToFolder(String pkg, String id) {
+        List<Prefs.Folder> folders = prefs.getFolders();
+        for (Prefs.Folder f : folders) {
+            if (f.id.equals(id) && !f.pkgs.contains(pkg)) {
+                f.pkgs.add(pkg);
+            }
+        }
+        prefs.saveFolders(folders);
+        fillApps();
+        toast(Lang.t(this, "Добавлено в папку"));
+    }
+
+    /** Takes an app out of its folder; a folder left empty is removed. */
+    private void removeFromFolder(String pkg) {
+        List<Prefs.Folder> folders = prefs.getFolders();
+        String emptied = null;
+        for (Prefs.Folder f : folders) {
+            if (f.pkgs.remove(pkg) && f.pkgs.isEmpty()) {
+                emptied = f.id;
+            }
+        }
+        prefs.saveFolders(folders);
+        if (emptied != null) {
+            deleteFolder(emptied);
+        } else {
+            fillApps();
+            toast(Lang.t(this, "Вынуто из папки"));
+        }
+    }
+
+    /** Deletes a folder; its apps go back to the grid. */
+    private void deleteFolder(String id) {
+        List<Prefs.Folder> folders = prefs.getFolders();
+        folders.removeIf(f -> f.id.equals(id));
+        prefs.saveFolders(folders);
+        apps.removeIf(a -> a.pkg.equals(FOLDER_PREFIX + id));
+        saveOrder();
+        fillApps();
+        toast(Lang.t(this, "Папка удалена"));
     }
 
     // ---- Move mode -------------------------------------------------------------------
