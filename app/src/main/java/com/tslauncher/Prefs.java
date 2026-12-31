@@ -33,14 +33,14 @@ final class Prefs {
     }
 
     String getLanguage() { return sp.getString(KEY_LANGUAGE, "ru"); }
-    void setLanguage(String language) { sp.edit().putString(KEY_LANGUAGE, "en".equals(language) ? "en" : "ru").apply(); }
+    void setLanguage(String language) { sp.edit().putString(KEY_LANGUAGE, "en".equals(language) ? "en" : "ru").commit(); }
 
     String getTheme() {
         return sp.getString(KEY_THEME, Theme.DARK);
     }
 
     void setTheme(String theme) {
-        sp.edit().putString(KEY_THEME, theme).apply();
+        sp.edit().putString(KEY_THEME, theme).commit();
     }
 
     List<City> getCities() {
@@ -73,7 +73,7 @@ final class Prefs {
         } catch (JSONException ignored) {
             // Cities are plain values, so this does not happen in practice.
         }
-        sp.edit().putString(KEY_CITIES, arr.toString()).apply();
+        sp.edit().putString(KEY_CITIES, arr.toString()).commit();
     }
 
     int getCurrentCityIndex() {
@@ -81,7 +81,7 @@ final class Prefs {
     }
 
     void setCurrentCityIndex(int index) {
-        sp.edit().putInt(KEY_CURRENT_CITY, index).apply();
+        sp.edit().putInt(KEY_CURRENT_CITY, index).commit();
     }
 
     List<String> getFavorites() {
@@ -89,7 +89,7 @@ final class Prefs {
     }
 
     void saveFavorites(List<String> packages) {
-        sp.edit().putString(KEY_FAVORITES, String.join(",", packages)).apply();
+        sp.edit().putString(KEY_FAVORITES, String.join(",", packages)).commit();
     }
 
     List<String> getHidden() {
@@ -97,7 +97,7 @@ final class Prefs {
     }
 
     void saveHidden(List<String> packages) {
-        sp.edit().putString(KEY_HIDDEN, String.join(",", packages)).apply();
+        sp.edit().putString(KEY_HIDDEN, String.join(",", packages)).commit();
     }
 
     /** Package names in the order chosen by the user. */
@@ -106,7 +106,7 @@ final class Prefs {
     }
 
     void saveOrder(List<String> packages) {
-        sp.edit().putString(KEY_ORDER, String.join(",", packages)).apply();
+        sp.edit().putString(KEY_ORDER, String.join(",", packages)).commit();
     }
 
     /** Apps per row: 4, 5 or 6. */
@@ -115,7 +115,7 @@ final class Prefs {
     }
 
     void setGrid(int columns) {
-        sp.edit().putInt(KEY_GRID, columns).apply();
+        sp.edit().putInt(KEY_GRID, columns).commit();
     }
 
     /** "theme", "grad0".."grad2" or "custom". */
@@ -124,7 +124,7 @@ final class Prefs {
     }
 
     void setWallpaper(String value) {
-        sp.edit().putString(KEY_WALLPAPER, value).apply();
+        sp.edit().putString(KEY_WALLPAPER, value).commit();
     }
 
     String getWallpaperUri() {
@@ -132,7 +132,7 @@ final class Prefs {
     }
 
     void setWallpaperUri(String uri) {
-        sp.edit().putString(KEY_WALLPAPER_URI, uri).apply();
+        sp.edit().putString(KEY_WALLPAPER_URI, uri).commit();
     }
 
     /** Widget keys: "clock", "weather" or "cleaner". */
@@ -147,7 +147,7 @@ final class Prefs {
         } else if (!hidden.contains(key)) {
             hidden.add(key);
         }
-        sp.edit().putString(KEY_HIDDEN_WIDGETS, String.join(",", hidden)).apply();
+        sp.edit().putString(KEY_HIDDEN_WIDGETS, String.join(",", hidden)).commit();
     }
 
     private List<String> getHiddenWidgets() {
@@ -162,12 +162,12 @@ final class Prefs {
         list.remove(pkg);
         list.add(0, pkg);
         while (list.size() > 8) list.remove(list.size() - 1);
-        sp.edit().putString(KEY_RECENT, String.join(",", list)).apply();
+        sp.edit().putString(KEY_RECENT, String.join(",", list)).commit();
     }
 
     /** Last weather response for a key, so the weather still shows without a connection. */
     void putWeatherCache(String key, String json) {
-        sp.edit().putString("wx_" + key, json).putLong("wx_time_" + key, System.currentTimeMillis()).apply();
+        sp.edit().putString("wx_" + key, json).putLong("wx_time_" + key, System.currentTimeMillis()).commit();
     }
 
     String getWeatherCache(String key) {
