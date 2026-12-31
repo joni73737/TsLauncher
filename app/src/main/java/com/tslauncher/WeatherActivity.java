@@ -1,5 +1,6 @@
 package com.tslauncher;
 
+import android.content.Context;
 import android.app.Activity;
 import android.os.Bundle;
 import android.os.Handler;
@@ -28,6 +29,12 @@ public class WeatherActivity extends Activity {
     private Theme theme;
     private LinearLayout list;
     private TextView status;
+
+    @Override
+    @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(Prefs.withUiScale(base));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

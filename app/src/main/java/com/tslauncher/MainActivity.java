@@ -1,5 +1,6 @@
 package com.tslauncher;
 
+import android.content.Context;
 import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -114,6 +115,16 @@ public class MainActivity extends Activity {
     };
 
     @Override
+    /** The interface scale this screen was created with; a change needs a restart. */
+    private int createdUiScale = -1;
+
+    @Override
+    protected void attachBaseContext(Context base) {
+        createdUiScale = new Prefs(base).getUiScale();
+        super.attachBaseContext(Prefs.withUiScale(base));
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = new Prefs(this);
@@ -122,6 +133,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (prefs.getUiScale() != createdUiScale) {
+            recreate();
+            return;
+        }
         theme = Theme.of(prefs.getTheme());
         loadApps();
         buildUi();
@@ -409,7 +424,7 @@ public class MainActivity extends Activity {
     }
 
     private LinearLayout.LayoutParams cardParams(float weight) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(this, 240), weight);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(this, 240 * prefs.widgetScale()), weight);
         int m = Ui.dp(this, 8);
         int v = Ui.dp(this, 4);
         lp.setMargins(m, v, m, v);
@@ -767,7 +782,7 @@ public class MainActivity extends Activity {
         }
         Ui.roundClip(art, radius);
         // Wide, horizontal tile: the full width of the cell, a short height.
-        tile.addView(art, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 112)));
+        tile.addView(art, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 112 * prefs.iconScale())));
 
         TextView label = Ui.text(this, app.label, 15, theme.text, false);
         label.setSingleLine(true);

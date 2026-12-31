@@ -1,5 +1,7 @@
 package com.tslauncher;
 
+import android.content.Context;
+import android.util.DisplayMetrics;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -51,6 +53,12 @@ public class SettingsActivity extends Activity {
     private static final int REQ_BACKUP = 2;
 
     @Override
+    @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(Prefs.withUiScale(base));
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = new Prefs(this);
@@ -91,7 +99,7 @@ public class SettingsActivity extends Activity {
             case "theme": buildTheme(); break;
             case "cities": buildCities(); break;
             case "widgets": buildWidgets(); break;
-            case "grid": buildGrid(); break;
+            case "display": buildDisplay(); break;
             case "wallpaper": buildWallpaper(); break;
             case "extras": buildExtras(); break;
             case "hidden": buildHidden(); break;
@@ -110,7 +118,7 @@ public class SettingsActivity extends Activity {
         addOption(content, Lang.t(this, "Тема"), () -> openSection("theme"), null);
         addOption(content, Lang.t(this, "Города погоды"), () -> openSection("cities"), null);
         addOption(content, Lang.t(this, "Виджеты на главном экране"), () -> openSection("widgets"), null);
-        addOption(content, Lang.t(this, "Сетка приложений"), () -> openSection("grid"), null);
+        addOption(content, Lang.t(this, "Экран и размеры"), () -> openSection("display"), null);
         addOption(content, Lang.t(this, "Обои"), () -> openSection("wallpaper"), null);
         addOption(content, Lang.t(this, "Дополнительно"), () -> openSection("extras"), null);
         if (!prefs.getHidden().isEmpty()) {
@@ -195,13 +203,61 @@ public class SettingsActivity extends Activity {
 
     }
 
-    private void buildGrid() {
-        // Grid size
+    private void buildDisplay() {
+        // Screen information (real pixels, not the scaled values)
+        DisplayMetrics real = new DisplayMetrics();
+        getWindowManager().getDefaultDisplay().getRealMetrics(real);
+        content.addView(sectionLabel("Экран"));
+        content.addView(Ui.text(this, Lang.t(this, "Разрешение: ") + real.widthPixels + " × " + real.heightPixels + " px",
+                18, theme.text, false));
+        if (real.xdpi > 0 && real.ydpi > 0) {
+            double inches = Math.sqrt(Math.pow(real.widthPixels / real.xdpi, 2) + Math.pow(real.heightPixels / real.ydpi, 2));
+            content.addView(Ui.text(this, Lang.t(this, "Диагональ: ")
+                    + String.format(java.util.Locale.US, "%.1f", inches) + " \"", 18, theme.text, false));
+        }
+        content.addView(Ui.text(this, Lang.t(this, "Плотность: ") + real.densityDpi + " dpi", 18, theme.text, false));
+
+        // Interface scale: changes every size; the launcher restarts to apply it.
+        content.addView(sectionLabel("Масштаб интерфейса"));
+        addLevelOptions(prefs.getUiScale(), new String[]{"Маленький", "Обычный", "Большой"}, level -> {
+            prefs.setUiScale(level);
+            recreate();
+        });
+
+        // Grid of apps
+        content.addView(sectionLabel("Сетка приложений"));
         int cols = prefs.getGrid();
         addOption(content, mark(cols == 4, Lang.t(this, "4 в ряд")), () -> setGrid(4), null);
         addOption(content, mark(cols == 5, Lang.t(this, "5 в ряд")), () -> setGrid(5), null);
         addOption(content, mark(cols == 6, Lang.t(this, "6 в ряд")), () -> setGrid(6), null);
 
+        // App icon size
+        content.addView(sectionLabel("Размер иконок"));
+        addLevelOptions(prefs.getIconSize(), new String[]{"Маленькие", "Обычные", "Большие"}, level -> {
+            prefs.setIconSize(level);
+            build();
+        });
+
+        // Home widget size
+        content.addView(sectionLabel("Размер виджетов"));
+        addLevelOptions(prefs.getWidgetSize(), new String[]{"Маленькие", "Обычные", "Большие"}, level -> {
+            prefs.setWidgetSize(level);
+            build();
+        });
+    }
+
+    private TextView sectionLabel(String text) {
+        TextView t = Ui.text(this, Lang.t(this, text), 16, theme.textSecondary, true);
+        t.setPadding(0, Ui.dp(this, 18), 0, 0);
+        return t;
+    }
+
+    /** Options for a small, normal and large setting; the chosen one is marked. */
+    private void addLevelOptions(int current, String[] labels, java.util.function.IntConsumer onPick) {
+        for (int i = 0; i < labels.length; i++) {
+            final int level = i;
+            addOption(content, mark(current == i, Lang.t(this, labels[i])), () -> onPick.accept(level), null);
+        }
     }
 
     private void buildWallpaper() {

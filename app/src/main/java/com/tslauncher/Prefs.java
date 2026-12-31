@@ -1,5 +1,6 @@
 package com.tslauncher;
 
+import android.content.res.Configuration;
 import android.content.Context;
 import android.content.SharedPreferences;
 
@@ -116,6 +117,59 @@ final class Prefs {
 
     void setGrid(int columns) {
         sp.edit().putInt(KEY_GRID, columns).commit();
+    }
+
+    /** Interface scale: 0 small, 1 normal, 2 large. Applies to every dp value. */
+    static final float[] UI_SCALE = {0.85f, 1f, 1.2f};
+    /** App icon size: 0 small, 1 normal, 2 large. */
+    static final float[] ICON_SCALE = {0.8f, 1f, 1.25f};
+    /** Home widget height: 0 small, 1 normal, 2 large. */
+    static final float[] WIDGET_SCALE = {0.8f, 1f, 1.3f};
+    private static final String KEY_UI_SCALE = "ui_scale";
+    private static final String KEY_ICON_SIZE = "icon_size";
+    private static final String KEY_WIDGET_SIZE = "widget_size";
+
+    int getUiScale() {
+        return sp.getInt(KEY_UI_SCALE, 1);
+    }
+
+    void setUiScale(int level) {
+        sp.edit().putInt(KEY_UI_SCALE, level).commit();
+    }
+
+    int getIconSize() {
+        return sp.getInt(KEY_ICON_SIZE, 1);
+    }
+
+    void setIconSize(int level) {
+        sp.edit().putInt(KEY_ICON_SIZE, level).commit();
+    }
+
+    int getWidgetSize() {
+        return sp.getInt(KEY_WIDGET_SIZE, 1);
+    }
+
+    void setWidgetSize(int level) {
+        sp.edit().putInt(KEY_WIDGET_SIZE, level).commit();
+    }
+
+    float iconScale() {
+        return ICON_SCALE[getIconSize()];
+    }
+
+    float widgetScale() {
+        return WIDGET_SCALE[getWidgetSize()];
+    }
+
+    /** Context whose density is scaled by the chosen interface size; use it in attachBaseContext. */
+    static Context withUiScale(Context base) {
+        float scale = UI_SCALE[new Prefs(base).getUiScale()];
+        if (scale == 1f) {
+            return base;
+        }
+        Configuration cfg = new Configuration(base.getResources().getConfiguration());
+        cfg.densityDpi = Math.round(base.getResources().getDisplayMetrics().densityDpi * scale);
+        return base.createConfigurationContext(cfg);
     }
 
     /** "theme", "grad0".."grad2" or "custom". */
