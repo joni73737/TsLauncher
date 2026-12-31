@@ -1,6 +1,7 @@
 package com.tslauncher;
 
 import android.content.Context;
+import android.os.Build;
 import android.util.DisplayMetrics;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
@@ -217,6 +218,7 @@ public class SettingsActivity extends Activity {
                     + String.format(java.util.Locale.US, "%.1f", inches) + " \"", 18, theme.text, false));
         }
         content.addView(Ui.text(this, Lang.t(this, "Плотность: ") + real.densityDpi + " dpi", 18, theme.text, false));
+        content.addView(Ui.text(this, Lang.t(this, "Модель: ") + Build.MANUFACTURER + " " + Build.MODEL, 18, theme.text, false));
 
         // Interface scale: changes every size; the launcher restarts to apply it.
         content.addView(sectionLabel("Масштаб интерфейса"));
