@@ -282,8 +282,9 @@ public class MainActivity extends Activity {
 
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
+        // Side and bottom padding as before; the top is kept small so no empty band shows above the header.
         int pad = Ui.dp(this, 40);
-        column.setPadding(pad, pad, pad, pad);
+        column.setPadding(pad, Ui.dp(this, 8), pad, pad);
 
         column.addView(buildHeader());
         column.addView(buildWidgets());
@@ -490,7 +491,7 @@ public class MainActivity extends Activity {
 
     private View buildClockCard() {
         LinearLayout card = newCard();
-        clockTime = Ui.text(this, "--:--", 64, theme.text, true);
+        clockTime = singleLine("--:--", 48, theme.text, true);
         clockTime.setGravity(Gravity.CENTER);
         clockDate = singleLine("", 15, theme.text, false);
         clockDate.setGravity(Gravity.CENTER);
