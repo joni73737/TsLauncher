@@ -110,7 +110,7 @@ public class WeatherActivity extends Activity {
         condition.setOrientation(LinearLayout.HORIZONTAL);
         condition.setGravity(Gravity.CENTER_VERTICAL);
         ImageView icon = new ImageView(this);
-        icon.setImageResource(iconFor(code));
+        icon.setImageResource(WeatherClient.iconFor(code));
         icon.setColorFilter(theme.text);
         icon.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30)));
         condition.addView(icon);
@@ -122,20 +122,6 @@ public class WeatherActivity extends Activity {
         row.addView(Ui.text(this, rainText, 15, theme.textSecondary, false), weight(1.8f));
         row.addView(Ui.text(this, Math.round(tmax) + "° / " + Math.round(tmin) + "°", 20, theme.text, true), weight(1.6f));
         return row;
-    }
-
-    /** Small condition icon for a WMO weather code. */
-    private static int iconFor(int code) {
-        if (code == 0) return R.drawable.ic_wx_sun;
-        if (code <= 2) return R.drawable.ic_wx_partly;
-        if (code == 3) return R.drawable.ic_wx_cloud;
-        if (code == 45 || code == 48) return R.drawable.ic_wx_fog;
-        if (code >= 51 && code <= 67) return R.drawable.ic_wx_rain;
-        if (code >= 71 && code <= 77) return R.drawable.ic_wx_snow;
-        if (code >= 80 && code <= 82) return R.drawable.ic_wx_rain;
-        if (code >= 85 && code <= 86) return R.drawable.ic_wx_snow;
-        if (code >= 95) return R.drawable.ic_wx_storm;
-        return R.drawable.ic_wx_cloud;
     }
 
     private LinearLayout.LayoutParams weight(float w) {

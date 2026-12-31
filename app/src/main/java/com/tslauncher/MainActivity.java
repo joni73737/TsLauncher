@@ -3,6 +3,10 @@ package com.tslauncher;
 import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.RenderEffect;
+import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.content.ActivityNotFoundException;
@@ -74,6 +78,9 @@ public class MainActivity extends Activity {
     private TextView clockTime;
     private TextView clockDate;
     private TextView weatherCity;
+    private ImageView weatherIcon;
+    private ImageView headerBlur;
+    private View headerPanel;
     private TextView weatherTemp;
     private TextView weatherDesc;
     private TextView weatherDetails;
@@ -236,6 +243,9 @@ public class MainActivity extends Activity {
         cleanerText = null;
         cleanerFill = null;
         cleanerRest = null;
+        weatherIcon = null;
+        headerBlur = null;
+        headerPanel = null;
         rootFrame = new FrameLayout(this);
         applyWallpaper();
 
@@ -262,6 +272,7 @@ public class MainActivity extends Activity {
 
         ScrollView scroll = new ScrollView(this);
         scroll.addView(column);
+        scroll.setOnScrollChangeListener((v, x, y, oldX, oldY) -> updateHeaderBlur());
         rootFrame.addView(scroll, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(rootFrame);
@@ -290,16 +301,32 @@ public class MainActivity extends Activity {
         TextView title = Ui.text(this, "Ts launcher", 22, theme.text, true);
         row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        // One shared frosted panel behind the three shortcut icons.
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.HORIZONTAL);
-        panel.setGravity(Gravity.CENTER_VERTICAL);
+        // One shared panel behind the three shortcut icons: a blurred copy of the wallpaper,
+        // a translucent tint on top of it, and the icons.
+        FrameLayout panel = new FrameLayout(this);
+        ImageView blur = new ImageView(this);
+        blur.setScaleType(ImageView.ScaleType.FIT_XY);
+        blur.setRenderEffect(RenderEffect.createBlurEffect(14f, 14f, Shader.TileMode.CLAMP));
+        panel.addView(blur, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        View tint = new View(this);
+        tint.setBackground(frostedPanel());
+        panel.addView(tint, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        LinearLayout icons = new LinearLayout(this);
+        icons.setOrientation(LinearLayout.HORIZONTAL);
+        icons.setGravity(Gravity.CENTER_VERTICAL);
         int pp = Ui.dp(this, 6);
-        panel.setPadding(pp, pp, pp, pp);
-        panel.setBackground(frostedPanel());
-        panel.addView(quickTile(R.drawable.ic_wifi, "Wi-Fi", () -> openSettings(Settings.ACTION_WIFI_SETTINGS)));
-        panel.addView(quickTile(R.drawable.ic_bluetooth, "Bluetooth", () -> openSettings(Settings.ACTION_BLUETOOTH_SETTINGS)));
-        panel.addView(quickTile(R.drawable.ic_settings, Lang.t(this, "Настройки"), () -> startActivity(new Intent(this, SettingsActivity.class))));
+        icons.setPadding(pp, pp, pp, pp);
+        icons.addView(quickTile(R.drawable.ic_wifi, "Wi-Fi", () -> openSettings(Settings.ACTION_WIFI_SETTINGS)));
+        icons.addView(quickTile(R.drawable.ic_bluetooth, "Bluetooth", () -> openSettings(Settings.ACTION_BLUETOOTH_SETTINGS)));
+        icons.addView(quickTile(R.drawable.ic_settings, Lang.t(this, "Настройки"), () -> startActivity(new Intent(this, SettingsActivity.class))));
+        panel.addView(icons, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL));
+        Ui.roundClip(panel, Ui.dp(this, 18));
+        headerBlur = blur;
+        headerPanel = panel;
+        panel.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> updateHeaderBlur());
         row.addView(panel, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return row;
     }
@@ -319,6 +346,32 @@ public class MainActivity extends Activity {
         Ui.makeFocusable(icon, this, () -> Ui.box(this, 0x00000000, 14), theme.accent);
         icon.setOnClickListener(v -> action.run());
         return icon;
+    }
+
+    /**
+     * Draws the part of the wallpaper that lies behind the header panel into a bitmap;
+     * the blur effect on that view then makes it look frosted. Called on layout, scroll and wallpaper change.
+     */
+    private void updateHeaderBlur() {
+        if (headerBlur == null || headerPanel == null || rootFrame == null) {
+            return;
+        }
+        Drawable wallpaper = rootFrame.getBackground();
+        int w = headerPanel.getWidth();
+        int h = headerPanel.getHeight();
+        if (wallpaper == null || w <= 0 || h <= 0) {
+            return;
+        }
+        int[] panelAt = new int[2];
+        int[] rootAt = new int[2];
+        headerPanel.getLocationInWindow(panelAt);
+        rootFrame.getLocationInWindow(rootAt);
+        Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        canvas.translate(rootAt[0] - panelAt[0], rootAt[1] - panelAt[1]);
+        wallpaper.setBounds(0, 0, rootFrame.getWidth(), rootFrame.getHeight());
+        wallpaper.draw(canvas);
+        headerBlur.setImageBitmap(bitmap);
     }
 
     /** Light frosted-glass panel behind the header icons: translucent theme colour with a light edge. */
@@ -387,7 +440,8 @@ public class MainActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.addView(iconView(R.drawable.ic_weather, theme.textSecondary, 20));
+        weatherIcon = iconView(R.drawable.ic_weather, theme.textSecondary, 20);
+        head.addView(weatherIcon);
         weatherCity.setPadding(Ui.dp(this, 8), 0, 0, 0);
         head.addView(weatherCity);
         card.addView(head);
@@ -528,6 +582,9 @@ public class MainActivity extends Activity {
         if (weatherTemp == null) {
             return;
         }
+        if (weatherIcon != null) {
+            weatherIcon.setImageResource(WeatherClient.iconFor(w.code));
+        }
         weatherTemp.setText(Math.round(w.temp) + "°");
         weatherDesc.setText(WeatherClient.describe(w.code));
         weatherDetails.setText(String.format(Locale.US,
@@ -549,7 +606,10 @@ public class MainActivity extends Activity {
             bg.execute(() -> {
                 final Bitmap bitmap = loadBitmap(uri);
                 if (bitmap != null) {
-                    ui.post(() -> rootFrame.setBackground(new BitmapDrawable(getResources(), bitmap)));
+                    ui.post(() -> {
+                        rootFrame.setBackground(new BitmapDrawable(getResources(), bitmap));
+                        updateHeaderBlur();
+                    });
                 }
             });
             rootFrame.setBackground(theme.backdrop());
