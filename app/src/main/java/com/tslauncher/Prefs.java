@@ -233,6 +233,19 @@ final class Prefs {
         sp.edit().putInt(KEY_WIDGET_SIZE, level).commit();
     }
 
+    /** App icon style: 0 square icons, 1 the wide TV banners that apps provide (icon if none). */
+    static final int ICONS_PLAIN = 0;
+    static final int ICONS_BANNER = 1;
+    private static final String KEY_ICON_STYLE = "icon_style";
+
+    int getIconStyle() {
+        return sp.getInt(KEY_ICON_STYLE, ICONS_BANNER);
+    }
+
+    void setIconStyle(int style) {
+        sp.edit().putInt(KEY_ICON_STYLE, style).commit();
+    }
+
     float iconScale() {
         return ICON_SCALE[getIconSize()];
     }
@@ -314,6 +327,8 @@ final class Prefs {
 
     /** Prefix of a wallpaper value that is an online preset, e.g. "online:10". */
     static final String ONLINE_PREFIX = "online:";
+    /** Wallpaper stored in the app itself, as a drawable name. */
+    static final String LOCAL_PREFIX = "local:";
     /**
      * Address of an online wallpaper. New values are full addresses (Wikimedia Commons);
      * older values were Lorem Picsum photo ids and are still understood.

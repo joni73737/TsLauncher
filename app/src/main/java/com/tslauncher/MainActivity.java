@@ -234,7 +234,9 @@ public class MainActivity extends Activity {
                 if (pkg.equals(getPackageName()) || !seen.add(pkg)) {
                     continue;
                 }
-                apps.add(new AppInfo(pkg, ri.loadLabel(pm).toString(), ri.loadIcon(pm)));
+                AppInfo info = new AppInfo(pkg, ri.loadLabel(pm).toString(), ri.loadIcon(pm));
+                info.banner = ri.activityInfo.applicationInfo.loadBanner(pm);
+                apps.add(info);
             }
         }
         // Folders take their place in the grid like apps do.
@@ -756,6 +758,25 @@ public class MainActivity extends Activity {
             rootFrame.setBackground(theme.backdrop());
             return;
         }
+        if (wp.startsWith(Prefs.LOCAL_PREFIX)) {
+            final int id = getResources().getIdentifier(
+                    wp.substring(Prefs.LOCAL_PREFIX.length()), "drawable", getPackageName());
+            if (id != 0) {
+                bg.execute(() -> {
+                    BitmapFactory.Options opts = new BitmapFactory.Options();
+                    opts.inSampleSize = 2;
+                    final Bitmap bitmap = BitmapFactory.decodeResource(getResources(), id, opts);
+                    if (bitmap != null) {
+                        ui.post(() -> {
+                            rootFrame.setBackground(new BitmapDrawable(getResources(), bitmap));
+                            updateBlurs();
+                        });
+                    }
+                });
+            }
+            rootFrame.setBackground(theme.backdrop());
+            return;
+        }
         if ("custom".equals(wp) && prefs.getWallpaperUri() != null) {
             final String uri = prefs.getWallpaperUri();
             bg.execute(() -> {
@@ -875,11 +896,18 @@ public class MainActivity extends Activity {
 
         final IconPack.Entry pack = IconPack.forLabel(app.label);
         final int radius = Ui.dp(this, 24);
+        final boolean banner = pack == null && prefs.getIconStyle() == Prefs.ICONS_BANNER && app.banner != null;
         ImageView art = new ImageView(this);
         if (pack != null) {
             art.setImageResource(pack.glyph);
             art.setScaleType(ImageView.ScaleType.CENTER_CROP);
             art.setBackground(Ui.box(this, pack.color, 24));
+        } else if (banner) {
+            // The banner keeps its own 16:9 shape; the width of the tile sets the height.
+            art.setImageDrawable(app.banner);
+            art.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            art.setAdjustViewBounds(true);
+            art.setBackground(theme.surface(this, 24));
         } else {
             art.setImageDrawable(app.icon);
             art.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -887,7 +915,9 @@ public class MainActivity extends Activity {
         }
         Ui.roundClip(art, radius);
         // Wide, horizontal tile: the full width of the cell, a short height.
-        tile.addView(art, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 112 * prefs.iconScale())));
+        tile.addView(art, banner
+                ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 112 * prefs.iconScale())));
 
         TextView label = Ui.text(this, app.label, 15, theme.text, false);
         label.setSingleLine(true);

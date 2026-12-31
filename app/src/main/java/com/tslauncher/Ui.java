@@ -70,8 +70,6 @@ final class Ui {
                 g.setStroke(dp(c, 3), stroke);
             }
             view.setBackground(g);
-            float scale = hasFocus ? 1.1f : 1f;
-            view.animate().scaleX(scale).scaleY(scale).setDuration(120).start();
         });
     }
 }

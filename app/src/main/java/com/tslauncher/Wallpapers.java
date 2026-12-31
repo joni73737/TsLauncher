@@ -25,10 +25,17 @@ final class Wallpapers {
     static final class Pic {
         final String title;
         final String file;
+        /** Name of a drawable built into the app, or null for a Commons picture. */
+        final String local;
 
         Pic(String title, String file) {
+            this(title, file, null);
+        }
+
+        Pic(String title, String file, String local) {
             this.title = title;
             this.file = file;
+            this.local = local;
         }
     }
 
@@ -52,6 +59,7 @@ final class Wallpapers {
                     new Pic("Закат над озером Хаве", "Sun over Lake Hawea, New Zealand.jpg"),
                     new Pic("Серебряное озеро", "Silver Lake Mammoth September 2016 001.jpg")}),
             new Category("Машины", new Pic[]{
+                    new Pic("Porsche 911 GTS", null, "wallpaper_porsche"),
                     new Pic("Audi e-tron GT", "Audi e-tron GT 1X7A0297.jpg"),
                     new Pic("Peugeot 206 WRC", "Peugeot 206 WRC.jpg"),
                     new Pic("Ferrari F40", "F40 Ferrari 20090509.jpg"),

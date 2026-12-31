@@ -17,6 +17,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.inputmethod.EditorInfo;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -227,6 +228,13 @@ public class SettingsActivity extends Activity {
             recreate();
         });
 
+        // App icons: square icons, or the wide TV banners that apps provide.
+        content.addView(sectionLabel("Иконки приложений"));
+        addLevelOptions(prefs.getIconStyle(), new String[]{"Иконки", "ТВ-баннеры"}, level -> {
+            prefs.setIconStyle(level);
+            build();
+        });
+
         // Grid of apps
         content.addView(sectionLabel("Сетка приложений"));
         int cols = prefs.getGrid();
@@ -339,9 +347,12 @@ public class SettingsActivity extends Activity {
 
     /** One picture card: thumbnail, caption and an "Active" badge on the current wallpaper. */
     private View wallpaperCard(final Wallpapers.Pic pic, String current) {
-        final String fullUrl = Wallpapers.commonsUrl(pic.file, 1920);
-        final String thumbUrl = Wallpapers.commonsUrl(pic.file, 480);
-        final boolean active = (Prefs.ONLINE_PREFIX + fullUrl).equals(current);
+        final boolean local = pic.local != null;
+        final String thumbUrl = local ? "" : Wallpapers.commonsUrl(pic.file, 480);
+        final String value = local
+                ? Prefs.LOCAL_PREFIX + pic.local
+                : Prefs.ONLINE_PREFIX + Wallpapers.commonsUrl(pic.file, 1920);
+        final boolean active = value.equals(current);
         int width = Ui.dp(this, 260);
 
         LinearLayout card = new LinearLayout(this);
@@ -377,10 +388,18 @@ public class SettingsActivity extends Activity {
         card.addView(caption, new LinearLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         Ui.makeFocusable(card, this, () -> theme.surface(this, 16), theme.accent);
-        card.setOnClickListener(v -> setWallpaper(Prefs.ONLINE_PREFIX + fullUrl));
+        card.setOnClickListener(v -> setWallpaper(value));
 
         bg.execute(() -> {
-            Bitmap bitmap = Wallpapers.load(this, thumbUrl, 1);
+            Bitmap bitmap;
+            if (local) {
+                BitmapFactory.Options o = new BitmapFactory.Options();
+                o.inSampleSize = 4;
+                bitmap = BitmapFactory.decodeResource(getResources(),
+                        getResources().getIdentifier(pic.local, "drawable", getPackageName()), o);
+            } else {
+                bitmap = Wallpapers.load(this, thumbUrl, 1);
+            }
             if (bitmap != null) {
                 ui.post(() -> img.setImageBitmap(bitmap));
             }
