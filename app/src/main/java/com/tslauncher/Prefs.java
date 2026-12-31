@@ -349,7 +349,7 @@ final class Prefs {
         try {
             JSONObject o = new JSONObject();
             o.put("theme", getTheme()); o.put("cities", new JSONArray(sp.getString(KEY_CITIES, "[]")));
-            o.put("current_city", getCurrentCityIndex()); o.put("favorites", String.join(",", getFavorites()));
+            o.put("current_city", getCurrentCityIndex());
             o.put("hidden", String.join(",", getHidden())); o.put("order", String.join(",", getOrder()));
             o.put("grid", getGrid()); o.put("wallpaper", getWallpaper()); o.put("language", getLanguage());
             o.put("wallpaper_uri", getWallpaperUri());

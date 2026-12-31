@@ -88,8 +88,6 @@ public class MainActivity extends Activity {
     private TextView weatherCity;
     private ImageView weatherIcon;
     private ImageView headerBlur;
-    private ImageView favBlur;
-    private View favPanel;
     private View headerPanel;
     private TextView weatherTemp;
     private TextView weatherDesc;
@@ -98,7 +96,6 @@ public class MainActivity extends Activity {
     private TextView cleanerTotal;
     private TextView cleanerPct;
     private RingView cleanerRing;
-    private LinearLayout favRow;
     private GridLayout appGrid;
     private View screensaver;
     private final Runnable saverTick = () -> showScreensaver();
@@ -276,8 +273,6 @@ public class MainActivity extends Activity {
         cleanerRing = null;
         weatherIcon = null;
         headerBlur = null;
-        favBlur = null;
-        favPanel = null;
         headerPanel = null;
         rootFrame = new FrameLayout(this);
         applyWallpaper();
@@ -291,29 +286,6 @@ public class MainActivity extends Activity {
         column.addView(buildHeader());
         column.addView(buildWidgets());
 
-        favRow = new LinearLayout(this);
-        favRow.setOrientation(LinearLayout.HORIZONTAL);
-        HorizontalScrollView favScroll = new HorizontalScrollView(this);
-        favScroll.setHorizontalScrollBarEnabled(false);
-        favScroll.addView(favRow);
-        // Light blur behind the favourites row: a blurred copy of the wallpaper, a faint tint, then the row.
-        FrameLayout favFrame = new FrameLayout(this);
-        favBlur = new ImageView(this);
-        favBlur.setScaleType(ImageView.ScaleType.FIT_XY);
-        favBlur.setRenderEffect(RenderEffect.createBlurEffect(8f, 8f, Shader.TileMode.CLAMP));
-        favFrame.addView(favBlur, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        View favTint = new View(this);
-        favTint.setBackground(Ui.box(this, (0x59 << 24) | (theme.card & 0xFFFFFF), 18));
-        favFrame.addView(favTint, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        favFrame.addView(favScroll, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        Ui.roundClip(favFrame, Ui.dp(this, 18));
-        favPanel = favFrame;
-        favFrame.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> updateFavBlur());
-        column.addView(favFrame);
-
         appGrid = new GridLayout(this);
         appGrid.setColumnCount(prefs.getGrid());
         column.addView(appGrid);
@@ -325,7 +297,6 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(rootFrame);
 
-        fillFavorites();
         fillApps();
         resetScreensaverTimer();
         updateClock();
@@ -400,16 +371,10 @@ public class MainActivity extends Activity {
      */
     private void updateBlurs() {
         updateHeaderBlur();
-        updateFavBlur();
     }
 
     private void updateHeaderBlur() {
         drawBlur(headerPanel, headerBlur, 1);
-    }
-
-    private void updateFavBlur() {
-        // The favourites area is wide, so it is drawn at a quarter size; the blur hides the difference.
-        drawBlur(favPanel, favBlur, 4);
     }
 
     /**
@@ -824,28 +789,6 @@ public class MainActivity extends Activity {
         clockDate.setText(dateFormat.format(now));
     }
 
-    private void fillFavorites() {
-        favRow.removeAllViews();
-        List<String> hidden = prefs.getHidden();
-        int shown = 0;
-        for (String pkg : prefs.getFavorites()) {
-            AppInfo app = findApp(pkg);
-            if (app == null || hidden.contains(pkg)) {
-                continue;
-            }
-            favRow.addView(createTile(app), tileParams());
-            shown++;
-        }
-        if (shown == 0) {
-            TextView hint = Ui.text(this,
-                    "Долгое нажатие OK на приложении откроет меню, там можно добавить его сюда",
-                    15, theme.textSecondary, false);
-            int p = Ui.dp(this, 8);
-            hint.setPadding(p, p, p, p);
-            favRow.addView(hint);
-        }
-    }
-
     private void fillApps() {
         appGrid.removeAllViews();
         for (AppInfo app : visibleApps()) {
@@ -979,10 +922,7 @@ public class MainActivity extends Activity {
         panel.setBackground(Ui.box(this, panelColor(), 20));
 
         panel.addView(Ui.text(this, app.label, 20, theme.text, true));
-        boolean isFavorite = prefs.getFavorites().contains(app.pkg);
         View first = addMenuOption(panel, R.drawable.ic_play, Lang.t(this, "Открыть"), () -> launch(app.pkg));
-        addMenuOption(panel, isFavorite ? R.drawable.ic_star : R.drawable.ic_star_outline,
-                isFavorite ? "Убрать из избранного" : "В избранное", () -> toggleFavorite(app.pkg));
         addMenuOption(panel, R.drawable.ic_move, Lang.t(this, "Переместить"), () -> startMove(app.pkg));
         String folderId = prefs.folderOf(app.pkg);
         if (folderId == null) {
@@ -1290,7 +1230,6 @@ public class MainActivity extends Activity {
     private void endMove() {
         movingPkg = null;
         fillApps();
-        fillFavorites();
         focusAppTile(0);
     }
 
@@ -1336,18 +1275,6 @@ public class MainActivity extends Activity {
         startActivity(intent);
     }
 
-    private void toggleFavorite(String pkg) {
-        List<String> favs = new ArrayList<>(prefs.getFavorites());
-        if (favs.remove(pkg)) {
-            toast(Lang.t(this, "Убрано из избранного"));
-        } else {
-            favs.add(pkg);
-            toast(Lang.t(this, "Добавлено в избранное"));
-        }
-        prefs.saveFavorites(favs);
-        fillFavorites();
-    }
-
     private void hideApp(String pkg) {
         List<String> hidden = new ArrayList<>(prefs.getHidden());
         if (!hidden.contains(pkg)) {
@@ -1355,7 +1282,6 @@ public class MainActivity extends Activity {
         }
         prefs.saveHidden(hidden);
         fillApps();
-        fillFavorites();
         toast(Lang.t(this, "Скрыто. Вернуть можно в настройках"));
     }
 

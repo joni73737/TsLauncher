@@ -413,7 +413,7 @@ public class SettingsActivity extends Activity {
 
     private void buildExtras() {
         addOption(content, Lang.t(this, "Экспортировать резервную копию настроек"), this::exportBackup, null);
-        content.addView(Ui.text(this, Lang.t(this, "Резервная копия сохраняет тему, обои, города, избранное и порядок приложений."), 14, theme.textSecondary, false));
+        content.addView(Ui.text(this, Lang.t(this, "Резервная копия сохраняет тему, обои, города и порядок приложений."), 14, theme.textSecondary, false));
 
     }
 
