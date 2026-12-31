@@ -460,19 +460,42 @@ public class MainActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         if (prefs.isWidgetVisible("clock")) {
-            row.addView(buildClockCard(), cardParams(1f));
+            addWidget(row, buildClockCard(), 1f);
         }
         if (prefs.isWidgetVisible("weather")) {
-            row.addView(buildWeatherCard(), cardParams(1.6f));
+            addWidget(row, buildWeatherCard(), 1.6f);
         }
         if (prefs.isWidgetVisible("cleaner")) {
-            row.addView(buildCleanerCard(), cardParams(1.25f));
+            addWidget(row, buildCleanerCard(), 1f);
         }
+        // Every widget takes the height of the tallest one, so no content is cut off at a small size.
+        row.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> equalizeHeights(row));
         return row;
     }
 
+    private void addWidget(LinearLayout row, View card, float weight) {
+        // The size setting is the minimum height; a widget grows if its content needs more room.
+        card.setMinimumHeight(Ui.dp(this, 240 * prefs.widgetScale()));
+        row.addView(card, cardParams(weight));
+    }
+
+    private void equalizeHeights(LinearLayout row) {
+        int max = 0;
+        for (int i = 0; i < row.getChildCount(); i++) {
+            max = Math.max(max, row.getChildAt(i).getHeight());
+        }
+        for (int i = 0; i < row.getChildCount(); i++) {
+            View card = row.getChildAt(i);
+            if (max > 0 && card.getHeight() != max) {
+                LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) card.getLayoutParams();
+                lp.height = max;
+                card.setLayoutParams(lp);
+            }
+        }
+    }
+
     private LinearLayout.LayoutParams cardParams(float weight) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(this, 240 * prefs.widgetScale()), weight);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weight);
         int m = Ui.dp(this, 8);
         int v = Ui.dp(this, 4);
         lp.setMargins(m, v, m, v);
