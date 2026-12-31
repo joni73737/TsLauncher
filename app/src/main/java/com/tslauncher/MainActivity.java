@@ -712,15 +712,11 @@ public class MainActivity extends Activity {
         ImageView art = new ImageView(this);
         if (pack != null) {
             art.setImageResource(pack.glyph);
-            art.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            int p = Ui.dp(this, 16);
-            art.setPadding(p, p, p, p);
+            art.setScaleType(ImageView.ScaleType.CENTER_CROP);
             art.setBackground(Ui.box(this, pack.color, 26));
         } else {
             art.setImageDrawable(app.icon);
-            art.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            int q = Ui.dp(this, 14);
-            art.setPadding(q, q, q, q);
+            art.setScaleType(ImageView.ScaleType.CENTER_CROP);
             art.setBackground(theme.surface(this, 26));
         }
         Ui.roundClip(art, radius);
