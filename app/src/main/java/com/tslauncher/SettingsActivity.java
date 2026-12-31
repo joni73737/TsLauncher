@@ -136,11 +136,11 @@ public class SettingsActivity extends Activity {
 
     /** Left menu: each row opens its section in the card on the right. */
     private void buildNav(LinearLayout nav) {
-        navItem(nav, "theme", "Внешний вид", R.drawable.ic_star);
-        navItem(nav, "widgets", "Главный экран", R.drawable.ic_cleaner);
+        navItem(nav, "theme", "Темы", R.drawable.ic_star);
+        navItem(nav, "widgets", "Виджеты", R.drawable.ic_cleaner);
         navItem(nav, "wallpaper", "Обои", R.drawable.tv_banner);
         navItem(nav, "display", "Экран и размеры", R.drawable.ic_settings);
-        navItem(nav, "cities", "Города погоды", R.drawable.ic_weather);
+        navItem(nav, "cities", "Погода", R.drawable.ic_weather);
         navItem(nav, "language", "Язык / Language", R.drawable.ic_info);
         navItem(nav, "extras", "Дополнительно", R.drawable.ic_move);
         if (!prefs.getHidden().isEmpty()) {
@@ -158,7 +158,9 @@ public class SettingsActivity extends Activity {
         row.setPadding(p, p, p, p);
         ImageView icon = new ImageView(this);
         icon.setImageResource(iconRes);
+        // Semi-transparent and tinted with the theme's accent, so the icons shift with the theme.
         icon.setColorFilter(theme.accent);
+        icon.setAlpha(0.7f);
         row.addView(icon, new LinearLayout.LayoutParams(Ui.dp(this, 24), Ui.dp(this, 24)));
         TextView text = Ui.text(this, Lang.t(this, label), 20, theme.text, selected);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
@@ -392,11 +394,11 @@ public class SettingsActivity extends Activity {
 
     private String sectionName(String key) {
         switch (key) {
-            case "theme": return "Внешний вид";
-            case "widgets": return "Главный экран";
+            case "theme": return "Темы";
+            case "widgets": return "Виджеты";
             case "wallpaper": return "Обои";
             case "display": return "Экран и размеры";
-            case "cities": return "Города погоды";
+            case "cities": return "Погода";
             case "language": return "Язык / Language";
             case "extras": return "Дополнительно";
             case "hidden": return "Скрытые приложения";
