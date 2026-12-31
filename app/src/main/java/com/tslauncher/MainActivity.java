@@ -886,6 +886,34 @@ public class MainActivity extends Activity {
     }
 
     /** App tile: a large rounded icon that fills the tile, with the name below it. */
+    /** Banner-style art: the app's TV banner fills a 16:9 frame; without one, the icon sits in the middle. */
+    private View bannerFrame(AppInfo app, IconPack.Entry pack, int radius) {
+        AspectFrameLayout frame = new AspectFrameLayout(this);
+        frame.setBackground(theme.surface(this, 24));
+        Ui.roundClip(frame, radius);
+        if (pack == null && app.banner != null) {
+            ImageView b = new ImageView(this);
+            b.setImageDrawable(app.banner);
+            b.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            frame.addView(b, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        } else {
+            ImageView icon = new ImageView(this);
+            icon.setTag(AspectFrameLayout.ICON_TAG);
+            if (pack != null) {
+                icon.setImageResource(pack.glyph);
+                icon.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                icon.setBackground(Ui.box(this, pack.color, 18));
+            } else {
+                icon.setImageDrawable(app.icon);
+                icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            }
+            frame.addView(icon, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        return frame;
+    }
+
     private View createTile(AppInfo app) {
         if (app.pkg.startsWith(FOLDER_PREFIX)) {
             return createFolderTile(app);
@@ -896,28 +924,29 @@ public class MainActivity extends Activity {
 
         final IconPack.Entry pack = IconPack.forLabel(app.label);
         final int radius = Ui.dp(this, 24);
-        final boolean banner = pack == null && prefs.getIconStyle() == Prefs.ICONS_BANNER && app.banner != null;
-        ImageView art = new ImageView(this);
-        if (pack != null) {
-            art.setImageResource(pack.glyph);
-            art.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            art.setBackground(Ui.box(this, pack.color, 24));
-        } else if (banner) {
-            // The banner keeps its own 16:9 shape; the width of the tile sets the height.
-            art.setImageDrawable(app.banner);
-            art.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            art.setAdjustViewBounds(true);
-            art.setBackground(theme.surface(this, 24));
+        final boolean banner = prefs.getIconStyle() == Prefs.ICONS_BANNER;
+        View art;
+        if (banner) {
+            // Every tile has the same 16:9 frame: a banner fills it, an icon sits in its middle.
+            art = bannerFrame(app, pack, radius);
+            tile.addView(art, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         } else {
-            art.setImageDrawable(app.icon);
-            art.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            art.setBackground(theme.surface(this, 24));
+            ImageView iv = new ImageView(this);
+            if (pack != null) {
+                iv.setImageResource(pack.glyph);
+                iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                iv.setBackground(Ui.box(this, pack.color, 24));
+            } else {
+                iv.setImageDrawable(app.icon);
+                iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                iv.setBackground(theme.surface(this, 24));
+            }
+            Ui.roundClip(iv, radius);
+            art = iv;
+            tile.addView(art, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 112 * prefs.iconScale())));
         }
-        Ui.roundClip(art, radius);
-        // Wide, horizontal tile: the full width of the cell, a short height.
-        tile.addView(art, banner
-                ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 112 * prefs.iconScale())));
 
         TextView label = Ui.text(this, app.label, 15, theme.text, false);
         label.setSingleLine(true);
