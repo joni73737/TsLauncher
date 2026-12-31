@@ -115,6 +115,7 @@ public class SettingsActivity extends Activity {
         root.addView(cardScroll, cardLp);
         setContentView(root);
 
+        content.addView(pageTitle(sectionName(section)), matchWrap());
         switch (section) {
             case "language": buildLanguage(); break;
             case "theme": buildTheme(); break;
@@ -250,9 +251,7 @@ public class SettingsActivity extends Activity {
 
     private void buildCities() {
         // Cities
-        content.addView(Ui.text(this,
-                "OK — сделать город текущим, долгое нажатие — удалить",
-                14, theme.textSecondary, false));
+        hintLine(content, Lang.t(this, "OK — сделать город текущим, долгое нажатие — удалить"));
         List<City> cities = prefs.getCities();
         int currentCity = Math.min(prefs.getCurrentCityIndex(), cities.size() - 1);
         for (int i = 0; i < cities.size(); i++) {
@@ -304,15 +303,13 @@ public class SettingsActivity extends Activity {
         DisplayMetrics real = new DisplayMetrics();
         getWindowManager().getDefaultDisplay().getRealMetrics(real);
         content.addView(sectionLabel("Экран"));
-        content.addView(Ui.text(this, Lang.t(this, "Разрешение: ") + real.widthPixels + " × " + real.heightPixels + " px",
-                18, theme.text, false));
+        infoRow(content, Lang.t(this, "Разрешение: ") + real.widthPixels + " × " + real.heightPixels + " px");
         if (real.xdpi > 0 && real.ydpi > 0) {
             double inches = Math.sqrt(Math.pow(real.widthPixels / real.xdpi, 2) + Math.pow(real.heightPixels / real.ydpi, 2));
-            content.addView(Ui.text(this, Lang.t(this, "Диагональ: ")
-                    + String.format(java.util.Locale.US, "%.1f", inches) + " \"", 18, theme.text, false));
+            infoRow(content, Lang.t(this, "Диагональ: ") + String.format(java.util.Locale.US, "%.1f", inches) + " \"");
         }
-        content.addView(Ui.text(this, Lang.t(this, "Плотность: ") + real.densityDpi + " dpi", 18, theme.text, false));
-        content.addView(Ui.text(this, Lang.t(this, "Модель: ") + Build.MANUFACTURER + " " + Build.MODEL, 18, theme.text, false));
+        infoRow(content, Lang.t(this, "Плотность: ") + real.densityDpi + " dpi");
+        infoRow(content, Lang.t(this, "Модель: ") + Build.MANUFACTURER + " " + Build.MODEL);
 
         // Interface scale: changes every size; the launcher restarts to apply it.
         content.addView(sectionLabel("Масштаб интерфейса"));
@@ -351,9 +348,47 @@ public class SettingsActivity extends Activity {
     }
 
     private TextView sectionLabel(String text) {
-        TextView t = Ui.text(this, Lang.t(this, text), 16, theme.textSecondary, true);
-        t.setPadding(0, Ui.dp(this, 18), 0, 0);
+        TextView t = Ui.text(this, Lang.t(this, text), 20, theme.text, true);
+        t.setPadding(0, Ui.dp(this, 24), 0, Ui.dp(this, 8));
         return t;
+    }
+
+    /** Title at the top of the card: the name of the open section. */
+    private TextView pageTitle(String text) {
+        TextView t = Ui.text(this, Lang.t(this, text), 30, theme.text, true);
+        t.setPadding(0, 0, 0, Ui.dp(this, 16));
+        return t;
+    }
+
+    /** A plain information line, drawn like an option row so every section looks the same. */
+    private void infoRow(LinearLayout parent, String text) {
+        TextView t = Ui.text(this, text, 18, theme.text, false);
+        int p = Ui.dp(this, 18);
+        t.setPadding(p, p, p, p);
+        t.setLayoutParams(matchWrap());
+        t.setBackground(theme.surface(this, 14));
+        parent.addView(t);
+    }
+
+    /** A short hint under an option group, in the one secondary style used everywhere. */
+    private void hintLine(LinearLayout parent, String text) {
+        TextView t = Ui.text(this, text, 16, theme.textSecondary, false);
+        t.setPadding(Ui.dp(this, 4), Ui.dp(this, 12), Ui.dp(this, 4), Ui.dp(this, 12));
+        parent.addView(t, matchWrap());
+    }
+
+    private String sectionName(String key) {
+        switch (key) {
+            case "theme": return "Внешний вид";
+            case "widgets": return "Главный экран";
+            case "wallpaper": return "Обои";
+            case "display": return "Экран и размеры";
+            case "cities": return "Города погоды";
+            case "language": return "Язык / Language";
+            case "extras": return "Дополнительно";
+            case "hidden": return "Скрытые приложения";
+            default: return "";
+        }
     }
 
     /** Options for a small, normal and large setting; the chosen one is marked. */
@@ -507,8 +542,8 @@ public class SettingsActivity extends Activity {
     private void buildExtras() {
         addOption(content, Lang.t(this, "Экспортировать резервную копию настроек"), this::exportBackup, null);
         addOption(content, Lang.t(this, "Восстановить настройки из копии"), this::restoreBackup, null);
-        content.addView(Ui.text(this, Lang.t(this, "Резервная копия сохраняет тему, обои, города и порядок приложений."), 14, theme.textSecondary, false));
-        content.addView(Ui.text(this, "Файл копии: " + backupFile().getAbsolutePath(), 14, theme.textSecondary, false));
+        hintLine(content, Lang.t(this, "Резервная копия сохраняет тему, обои, города и порядок приложений."));
+        hintLine(content, Lang.t(this, "Файл копии: ") + backupFile().getAbsolutePath());
 
     }
 
