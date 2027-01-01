@@ -519,12 +519,16 @@ public class MainActivity extends Activity {
             column.setOrientation(LinearLayout.VERTICAL);
             column.setGravity(Gravity.CENTER_HORIZONTAL);
             int total = Ui.dp(this, 240 * prefs.widgetScale());
-            int below = Ui.dp(this, 100);
+            int below = Ui.dp(this, 84);
             int side = Math.max(Ui.dp(this, 120), total - below);
             watchFace = new WatchFaceView(this, side);
             column.addView(watchFace, new LinearLayout.LayoutParams(side, side));
+            // Under the dial: the date, with the month and weekday.
             LinearLayout under = newCard();
-            addClockText(under, 40, 16);
+            clockDate = singleLine("", 20, theme.text, false);
+            clockDate.setGravity(Gravity.CENTER);
+            under.addView(clockDate, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             column.addView(under, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             return column;
@@ -844,11 +848,12 @@ public class MainActivity extends Activity {
         if (watchFace != null) {
             watchFace.setTime(now);
         }
-        if (clockTime == null) {
-            return;
+        if (clockTime != null) {
+            clockTime.setText(timeFormat.format(now));
         }
-        clockTime.setText(timeFormat.format(now));
-        clockDate.setText(dateFormat.format(now));
+        if (clockDate != null) {
+            clockDate.setText(dateFormat.format(now));
+        }
     }
 
     /** Tile width in dp for the chosen tile style: wide 180 dp, square 128 dp. */

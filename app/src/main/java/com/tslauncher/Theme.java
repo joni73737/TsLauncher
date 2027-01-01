@@ -62,7 +62,6 @@ final class Theme {
             Theme t = new Theme(0xFFF4F1EA, null, 0xFFFFFFFF,
                     0xFF2B2A2E, 0xFF77726A, 0xFF9C8460, false, false);
             t.pearl = true;
-            t.cardGradient = new int[]{0xFFFFFFFF, 0xFFF2EEF5, 0xFFEAF3EF, 0xFFFFFFFF};
             return t;
         }
         if (LIGHT.equals(name)) {
@@ -106,33 +105,52 @@ final class Theme {
 
     private static Bitmap pearlBitmap;
 
-    /** A seamless mother-of-pearl texture: soft pastel swirls, generated once and reused. */
+    /**
+     * A seamless mother-of-pearl texture like the switch plate: soft white marbling with cream,
+     * grey and faint lilac or mint sheen, plus tiny glints. Generated once and reused.
+     */
     static synchronized Bitmap pearlTile() {
         if (pearlBitmap != null) {
             return pearlBitmap;
         }
         final int n = 512;
-        final int[] palette = {0xFFF8F6F2, 0xFFEFEAF3, 0xFFF3EEE5, 0xFFE8F2EE, 0xFFFBF9F4, 0xFFF1E8F0};
+        // Warm white, cream, a cool grey shadow, lilac and mint sheen, and a bright highlight.
+        final int[] palette = {0xFFFDFCF8, 0xFFF2EFE7, 0xFFE4E3E0, 0xFFF3EEF6, 0xFFEAF6F1, 0xFFFFFFFF, 0xFFF0ECE4};
         Random rnd = new Random(2027);
-        float[] coarse = randomGrid(rnd, 6);
-        float[] medium = randomGrid(rnd, 18);
-        float[] fine = randomGrid(rnd, 64);
+        float[][] warp = {randomGrid(rnd, 4), randomGrid(rnd, 8), randomGrid(rnd, 4), randomGrid(rnd, 8)};
+        float[][] main = {randomGrid(rnd, 4), randomGrid(rnd, 8), randomGrid(rnd, 16), randomGrid(rnd, 32)};
+        float[] glint = randomGrid(rnd, 64);
         int[] px = new int[n * n];
         for (int y = 0; y < n; y++) {
             for (int x = 0; x < n; x++) {
                 float u = x / (float) n;
                 float v = y / (float) n;
-                float t = 0.5f * sample(coarse, 6, u, v) + 0.33f * sample(medium, 18, u, v)
-                        + 0.17f * sample(fine, 64, u, v);
-                px[y * n + x] = paletteAt(palette, t);
+                // Domain warp: push the noise sideways so the veins curl like real nacre.
+                float wu = u + 0.35f * fbm(warp[0], warp[1], u, v, 0);
+                float wv = v + 0.35f * fbm(warp[2], warp[3], u, v, 7);
+                float m = fbm(main[0], main[1], main[2], main[3], wu, wv);
+                float vein = 0.5f + 0.5f * (float) Math.sin((m * 9f + u * 0.7f) * Math.PI * 2);
+                float t = 0.65f * m + 0.35f * vein;
+                float glow = sample(glint, 64, u, v);
+                int c = paletteAt(palette, t);
+                if (glow > 0.86f) {
+                    c = paletteAt(palette, 0.97f);
+                }
+                px[y * n + x] = c;
             }
-        }
-        // A few bright glints, like light catching the nacre.
-        for (int i = 0; i < n * n / 400; i++) {
-            px[rnd.nextInt(n * n)] = 0xFFFFFFFF;
         }
         pearlBitmap = Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888);
         return pearlBitmap;
+    }
+
+    /** Sums octaves of value noise; each grid is one octave, from coarse to fine. */
+    private static float fbm(float[] g0, float[] g1, float u, float v, int offset) {
+        return 0.6f * sample(g0, 4, u + offset * 0.013f, v) + 0.4f * sample(g1, 8, u, v + offset * 0.021f);
+    }
+
+    private static float fbm(float[] g0, float[] g1, float[] g2, float[] g3, float u, float v) {
+        return 0.4f * sample(g0, 4, u, v) + 0.3f * sample(g1, 8, u, v)
+                + 0.2f * sample(g2, 16, u, v) + 0.1f * sample(g3, 32, u, v);
     }
 
     private static float[] randomGrid(Random rnd, int size) {
@@ -145,6 +163,8 @@ final class Theme {
 
     /** Bilinear value noise on a grid that wraps around, so the texture tiles without seams. */
     private static float sample(float[] g, int size, float u, float v) {
+        u = u - (float) Math.floor(u);
+        v = v - (float) Math.floor(v);
         float fx = u * size;
         float fy = v * size;
         int x0 = (int) Math.floor(fx);
@@ -181,6 +201,13 @@ final class Theme {
 
     /** Background of a card or a focusable tile. */
     GradientDrawable surface(Context c, float radiusDp) {
+        if (pearl) {
+            PearlDrawable p = new PearlDrawable(pearlTile(), Ui.dp(c, radiusDp));
+            if (glass) {
+                p.setStroke(Ui.dp(c, 1), 0x66FFFFFF);
+            }
+            return p;
+        }
         GradientDrawable g;
         if (cardGradient != null) {
             g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, cardGradient);

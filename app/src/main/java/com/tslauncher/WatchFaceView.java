@@ -117,20 +117,6 @@ final class WatchFaceView extends View {
             drawCentred(cv, String.valueOf(h), pointX(cx, face * 0.66f, a), pointY(cy, face * 0.66f, a));
         }
 
-        // Digital window, lower right of the centre.
-        float dx = cx + face * 0.3f;
-        float dy = cy + face * 0.3f;
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setColor(0xFF2A2C30);
-        paint.setStrokeWidth(Math.max(1f, r * 0.01f));
-        rect.set(dx - face * 0.34f, dy - face * 0.11f, dx + face * 0.34f, dy + face * 0.11f);
-        cv.drawRoundRect(rect, face * 0.03f, face * 0.03f, paint);
-        paint.setStyle(Paint.Style.FILL);
-        text.setColor(0xFF111214);
-        text.setTextSize(face * 0.13f);
-        text.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
-        drawCentred(cv, digital, dx, dy);
-
         // Weather mark and temperature, top of the dial.
         float wx = cx + face * 0.04f;
         float wy = cy - face * 0.45f;
