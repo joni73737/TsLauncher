@@ -371,6 +371,12 @@ public class SettingsActivity extends Activity {
         addOption(content, mark(prefs.isWidgetVisible("cleaner"), Lang.t(this, "Очистка и ускорение")),
                 () -> toggleWidget("cleaner"), null);
 
+        // Clock style: digital, or the analog watch face.
+        content.addView(sectionLabel("Стиль часов"));
+        addLevelOptions(prefs.getClockStyle(), new String[]{"Цифровые", "Аналоговые"}, level -> {
+            prefs.setClockStyle(level);
+            build();
+        });
     }
 
     private void buildDisplay() {
@@ -399,13 +405,6 @@ public class SettingsActivity extends Activity {
         content.addView(sectionLabel("Размер виджетов"));
         addLevelOptions(prefs.getWidgetSize(), new String[]{"Маленькие", "Обычные", "Большие"}, level -> {
             prefs.setWidgetSize(level);
-            build();
-        });
-
-        // Clock style: digital, or the analog watch face.
-        content.addView(sectionLabel("Стиль часов"));
-        addLevelOptions(prefs.getClockStyle(), new String[]{"Цифровые", "Аналоговые"}, level -> {
-            prefs.setClockStyle(level);
             build();
         });
     }

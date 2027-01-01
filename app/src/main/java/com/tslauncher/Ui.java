@@ -70,7 +70,17 @@ final class Ui {
                 g.setStroke(dp(c, 3), stroke);
             }
             view.setBackground(g);
+            glow(view, hasFocus, c, stroke);
         });
+    }
+
+    /** Focused views lift and cast a glow in the accent colour, so they show on a dark or busy wallpaper. */
+    static void glow(View view, boolean on, Context c, int color) {
+        view.setElevation(on ? dp(c, 14) : 0);
+        if (on && android.os.Build.VERSION.SDK_INT >= 28) {
+            view.setOutlineAmbientShadowColor(color);
+            view.setOutlineSpotShadowColor(color);
+        }
     }
 
     /**

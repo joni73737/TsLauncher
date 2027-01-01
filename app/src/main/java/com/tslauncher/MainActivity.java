@@ -514,24 +514,25 @@ public class MainActivity extends Activity {
 
     private View buildClockCard() {
         if (prefs.getClockStyle() == Prefs.CLOCK_ANALOG) {
-            // The dial stands on the screen with no frame; a date card hangs below it.
-            LinearLayout column = new LinearLayout(this);
-            column.setOrientation(LinearLayout.VERTICAL);
-            column.setGravity(Gravity.CENTER_HORIZONTAL);
+            // Card with the same background as the weather card: the dial centred, then the
+            // digital time and the date with the month underneath.
+            LinearLayout card = newCard();
             int total = Ui.dp(this, 240 * prefs.widgetScale());
-            int below = Ui.dp(this, 84);
-            int side = Math.max(Ui.dp(this, 120), total - below);
-            watchFace = new WatchFaceView(this, side);
-            column.addView(watchFace, new LinearLayout.LayoutParams(side, side));
-            // Under the dial: the date, with the month and weekday.
-            LinearLayout under = newCard();
-            clockDate = singleLine("", 20, theme.text, false);
-            clockDate.setGravity(Gravity.CENTER);
-            under.addView(clockDate, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            column.addView(under, new LinearLayout.LayoutParams(
+            card.setMinimumHeight(total);
+            watchFace = new WatchFaceView(this, (int) (total * 0.56f));
+            card.addView(watchFace, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            return column;
+            clockTime = singleLine("--:--", 30, theme.text, true);
+            clockTime.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            tlp.topMargin = Ui.dp(this, 6);
+            card.addView(clockTime, tlp);
+            clockDate = singleLine("", 16, theme.textSecondary, false);
+            clockDate.setGravity(Gravity.CENTER);
+            card.addView(clockDate, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            return card;
         }
         LinearLayout card = newCard();
         addClockText(card, 84, 18);

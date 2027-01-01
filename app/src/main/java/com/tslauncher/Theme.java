@@ -129,8 +129,8 @@ final class Theme {
                 float wu = u + 0.35f * fbm(warp[0], warp[1], u, v, 0);
                 float wv = v + 0.35f * fbm(warp[2], warp[3], u, v, 7);
                 float m = fbm(main[0], main[1], main[2], main[3], wu, wv);
-                float vein = 0.5f + 0.5f * (float) Math.sin((m * 9f + u * 0.7f) * Math.PI * 2);
-                float t = 0.65f * m + 0.35f * vein;
+                float vein = 0.5f + 0.5f * (float) Math.sin(m * 9f * Math.PI * 2);
+                float t = 0.75f * m + 0.25f * vein;
                 float glow = sample(glint, 64, u, v);
                 int c = paletteAt(palette, t);
                 if (glow > 0.86f) {
