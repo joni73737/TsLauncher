@@ -513,18 +513,32 @@ public class MainActivity extends Activity {
     }
 
     private View buildClockCard() {
-        LinearLayout card = newCard();
         if (prefs.getClockStyle() == Prefs.CLOCK_ANALOG) {
-            // The watch face is square and fills the card's height, less its padding.
-            int pad = Ui.dp(this, 20);
-            int side = Ui.dp(this, 240 * prefs.widgetScale()) - 2 * pad;
+            // The dial stands on the screen with no frame; a date card hangs below it.
+            LinearLayout column = new LinearLayout(this);
+            column.setOrientation(LinearLayout.VERTICAL);
+            column.setGravity(Gravity.CENTER_HORIZONTAL);
+            int total = Ui.dp(this, 240 * prefs.widgetScale());
+            int below = Ui.dp(this, 100);
+            int side = Math.max(Ui.dp(this, 120), total - below);
             watchFace = new WatchFaceView(this, side);
-            card.addView(watchFace, new LinearLayout.LayoutParams(side, side));
-            return card;
+            column.addView(watchFace, new LinearLayout.LayoutParams(side, side));
+            LinearLayout under = newCard();
+            addClockText(under, 40, 16);
+            column.addView(under, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            return column;
         }
-        clockTime = singleLine("--:--", 84, theme.text, true);
+        LinearLayout card = newCard();
+        addClockText(card, 84, 18);
+        return card;
+    }
+
+    /** Digital time with the date pill under it, added to a card. */
+    private void addClockText(LinearLayout card, int timeSp, int dateSp) {
+        clockTime = singleLine("--:--", timeSp, theme.text, true);
         clockTime.setGravity(Gravity.CENTER);
-        clockDate = singleLine("", 18, theme.text, false);
+        clockDate = singleLine("", dateSp, theme.text, false);
         clockDate.setGravity(Gravity.CENTER);
         clockDate.setPadding(Ui.dp(this, 14), Ui.dp(this, 6), Ui.dp(this, 14), Ui.dp(this, 6));
         clockDate.setBackground(Ui.box(this, 0x33FFFFFF, 14));
@@ -534,7 +548,6 @@ public class MainActivity extends Activity {
         card.addView(clockTime, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         card.addView(clockDate, dlp);
-        return card;
     }
 
     /** Weather: the colour condition icon centred on top, then city, temperature and details. */
@@ -830,7 +843,6 @@ public class MainActivity extends Activity {
         Date now = new Date();
         if (watchFace != null) {
             watchFace.setTime(now);
-            return;
         }
         if (clockTime == null) {
             return;
