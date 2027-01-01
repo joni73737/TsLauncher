@@ -36,7 +36,8 @@ final class ScaleToFit extends FrameLayout {
 
         float byWidth = naturalW > 0 ? (float) availW / naturalW : 1f;
         float byHeight = (hasH && naturalH > 0) ? (float) availH / naturalH : Float.MAX_VALUE;
-        scale = Math.max(0.01f, Math.min(byWidth, byHeight));
+        // Never larger than the natural size, and a little inside the edges; smaller only when the widget is.
+        scale = Math.max(0.01f, Math.min(1f, 0.9f * Math.min(byWidth, byHeight)));
 
         int w = availW;
         int h = hasH ? availH : Math.round(naturalH * scale);
