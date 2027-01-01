@@ -571,12 +571,11 @@ public class MainActivity extends Activity {
 
     private View buildCleanerCard() {
         LinearLayout card = newCard();
-        card.setGravity(Gravity.CENTER_HORIZONTAL);
 
-        // Ring with the used share of memory, and the free amount under it, all centred.
+        // Ring with the used share of memory on the left; the free amount sits beside it, centred vertically.
         LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.VERTICAL);
-        row.setGravity(Gravity.CENTER_HORIZONTAL);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
         int ring = Ui.dp(this, 84);
         FrameLayout ringBox = new FrameLayout(this);
         cleanerRing = new RingView(this, 0x33FFFFFF, theme.accent, Ui.dp(this, 8));
@@ -588,17 +587,16 @@ public class MainActivity extends Activity {
 
         LinearLayout info = new LinearLayout(this);
         info.setOrientation(LinearLayout.VERTICAL);
-        info.setGravity(Gravity.CENTER_HORIZONTAL);
-        info.setPadding(0, Ui.dp(this, 8), 0, 0);
+        info.setGravity(Gravity.CENTER_VERTICAL);
+        info.setPadding(Ui.dp(this, 16), 0, 0, 0);
         info.addView(singleLine(Lang.t(this, "Память"), 14, theme.textSecondary, false));
         cleanerText = singleLine("", 22, theme.text, true);
         cleanerTotal = singleLine("", 13, theme.textSecondary, false);
         info.addView(cleanerText);
         info.addView(cleanerTotal);
-        row.addView(info, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        row.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         card.addView(row, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView button = Ui.text(this, Lang.t(this, "Очистить"), 16, 0xFFFFFFFF, true);
         button.setGravity(Gravity.CENTER);
@@ -608,9 +606,8 @@ public class MainActivity extends Activity {
         Ui.makeFocusable(button, this, () -> Ui.box(this, theme.accent, 14), theme.text);
         button.setOnClickListener(v -> runCleaner());
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         blp.topMargin = Ui.dp(this, 12);
-        blp.gravity = Gravity.CENTER_HORIZONTAL;
         card.addView(button, blp);
         return card;
     }
