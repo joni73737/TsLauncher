@@ -592,8 +592,8 @@ public class SettingsActivity extends Activity {
 
     /** One picture card: thumbnail, caption and an "Active" badge on the current wallpaper. */
     private View wallpaperCard(final Wallpapers.Pic pic, String current, int width) {
-        final String thumbUrl = Wallpapers.commonsUrl(pic.file, 360);
-        final String value = Prefs.ONLINE_PREFIX + Wallpapers.commonsUrl(pic.file, 1920);
+        final String thumbUrl = pic.thumb;
+        final String value = Prefs.ONLINE_PREFIX + pic.full;
         final boolean active = value.equals(current);
         int height = width * 9 / 16;
 
@@ -629,7 +629,12 @@ public class SettingsActivity extends Activity {
         card.addView(caption, new LinearLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         Ui.makeFocusable(card, this, () -> theme.surface(this, 16), theme.accent);
-        card.setOnClickListener(v -> setWallpaper(value));
+        card.setOnClickListener(v -> {
+            if (pic.download != null) {
+                bg.execute(() -> Wallpapers.triggerDownload(pic.download));
+            }
+            setWallpaper(value);
+        });
 
         thumbs.execute(() -> {
             Bitmap bitmap = Wallpapers.load(this, thumbUrl, 1);
