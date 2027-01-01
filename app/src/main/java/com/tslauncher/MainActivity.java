@@ -821,11 +821,17 @@ public class MainActivity extends Activity {
         clockDate.setText(dateFormat.format(now));
     }
 
+    /** Tile width in dp for the chosen tile style: wide 180 dp, square 128 dp. */
+    private int tileWidthDp() {
+        return prefs.getTileStyle() == Prefs.TILES_WIDE ? 180 : 128;
+    }
+
     private void fillApps() {
         appGrid.removeAllViews();
         for (AppInfo app : visibleApps()) {
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
-            lp.width = cellWidth();
+            // A cell is never narrower than its tile, so the tile keeps its size on small grids.
+            lp.width = Math.max(cellWidth(), Ui.dp(this, tileWidthDp()) + 2 * Ui.dp(this, 8));
             lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
             int m = Ui.dp(this, 8);
             lp.setMargins(m, m, m, m);
@@ -897,13 +903,13 @@ public class MainActivity extends Activity {
 
         final IconPack.Entry pack = IconPack.forLabel(app.label);
         final int radius = Ui.dp(this, 24);
-        final boolean banner = prefs.getIconStyle() == Prefs.ICONS_BANNER;
+        final boolean wide = prefs.getTileStyle() == Prefs.TILES_WIDE;
+        final int tileW = Ui.dp(this, tileWidthDp());
         View art;
-        if (banner) {
-            // Every tile has the same 16:9 frame: a banner fills it, an icon sits in its middle.
+        if (wide) {
+            // Wide tile: 180x101 dp, the 16:9 frame; a banner fills it, an icon sits in its middle.
             art = bannerFrame(app, pack, radius);
-            tile.addView(art, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            tile.addView(art, new LinearLayout.LayoutParams(tileW, Ui.dp(this, 101)));
         } else {
             ImageView iv = new ImageView(this);
             if (pack != null) {
@@ -917,11 +923,11 @@ public class MainActivity extends Activity {
             }
             Ui.roundClip(iv, radius);
             art = iv;
-            tile.addView(art, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 112 * prefs.iconScale())));
+            // Square tile: 128x128 dp.
+            tile.addView(art, new LinearLayout.LayoutParams(tileW, tileW));
         }
 
-        TextView label = Ui.text(this, app.label, 15, theme.text, false);
+        TextView label = Ui.text(this, app.label, 14, theme.text, false);
         label.setSingleLine(true);
         label.setEllipsize(TextUtils.TruncateAt.END);
         label.setGravity(Gravity.CENTER);

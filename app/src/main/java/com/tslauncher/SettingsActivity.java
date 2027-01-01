@@ -381,10 +381,10 @@ public class SettingsActivity extends Activity {
             recreate();
         });
 
-        // App icons: square icons, or the wide TV banners that apps provide.
-        content.addView(sectionLabel("Иконки приложений"));
-        addLevelOptions(prefs.getIconStyle(), new String[]{"Иконки", "ТВ-баннеры"}, level -> {
-            prefs.setIconStyle(level);
+        // App tile size, same as the reference launcher.
+        content.addView(sectionLabel("Размер плиток"));
+        addLevelOptions(prefs.getTileStyle(), new String[]{"Широкие 180×101", "Квадратные 128×128"}, level -> {
+            prefs.setTileStyle(level);
             build();
         });
 
@@ -394,13 +394,6 @@ public class SettingsActivity extends Activity {
         addOption(content, mark(cols == 4, Lang.t(this, "4 в ряд")), () -> setGrid(4), null);
         addOption(content, mark(cols == 5, Lang.t(this, "5 в ряд")), () -> setGrid(5), null);
         addOption(content, mark(cols == 6, Lang.t(this, "6 в ряд")), () -> setGrid(6), null);
-
-        // App icon size
-        content.addView(sectionLabel("Размер иконок"));
-        addLevelOptions(prefs.getIconSize(), new String[]{"Маленькие", "Обычные", "Большие"}, level -> {
-            prefs.setIconSize(level);
-            build();
-        });
 
         // Home widget size
         content.addView(sectionLabel("Размер виджетов"));
