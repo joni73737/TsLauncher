@@ -81,6 +81,7 @@ public class WeatherActivity extends Activity {
                 String json = WeatherClient.fetchDailyJson(lat, lon);
                 prefs.putWeatherCache(key, json);
                 List<WeatherClient.Day> days = WeatherClient.parseDaily(json);
+                applyCurrentToday(days, lat, lon);
                 ui.post(() -> showDays(days, 0));
             } catch (Exception e) {
                 ui.post(() -> {
@@ -90,6 +91,21 @@ public class WeatherActivity extends Activity {
                 });
             }
         });
+    }
+
+    /**
+     * Today's card shows the condition right now, the same as the weather card on the home screen;
+     * the daily code describes the whole day and can differ. Must be called from a background thread.
+     */
+    private void applyCurrentToday(List<WeatherClient.Day> days, double lat, double lon) {
+        if (days.isEmpty()) {
+            return;
+        }
+        try {
+            days.get(0).code = WeatherClient.parseCurrent(WeatherClient.fetchCurrentJson(lat, lon)).code;
+        } catch (Exception ignored) {
+            // No current reading: today keeps the daily code.
+        }
     }
 
     @Override
