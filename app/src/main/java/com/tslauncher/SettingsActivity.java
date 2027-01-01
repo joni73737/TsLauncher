@@ -238,7 +238,8 @@ public class SettingsActivity extends Activity {
         // Three cards per row, sized from the free width of this screen, so any resolution fits.
         DisplayMetrics dm = getResources().getDisplayMetrics();
         int cardArea = dm.widthPixels - Ui.dp(this, 96 + 24) - navWidth() - Ui.dp(this, 64);
-        int previewW = cardArea / 3 - Ui.dp(this, 20);
+        // Each cell adds its own padding and margins on top of the preview width.
+        int previewW = cardArea / 3 - Ui.dp(this, 48);
         int previewH = (int) (previewW * 0.62f);
 
         GridLayout grid = new GridLayout(this);
@@ -485,10 +486,8 @@ public class SettingsActivity extends Activity {
     private void buildWallpaper() {
         String wp = prefs.getWallpaper();
         if (Wallpapers.CATEGORIES.length == 0) {
-            hintLine(content, Lang.t(this, "Обои появятся после подключения Pexels."));
-            return;
-        }
-
+            hintLine(content, Lang.t(this, "Онлайн-обоев нет. Ниже можно выбрать свою картинку или цвет."));
+        } else {
         // Category row: the chosen category is highlighted, the rest are one tap away.
         LinearLayout chips = new LinearLayout(this);
         chips.setOrientation(LinearLayout.HORIZONTAL);
@@ -535,6 +534,7 @@ public class SettingsActivity extends Activity {
             hintLine(content, Lang.t(this, "В этой категории пока нет картинок."));
         } else if (wallpaperNext.get(cat) != null) {
             addOption(content, Lang.t(this, "Загрузить ещё"), () -> loadWallpaperPage(cat, wallpaperNext.get(cat)), null);
+        }
         }
 
         content.addView(sectionLabel("Другое"));
