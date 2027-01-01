@@ -484,6 +484,10 @@ public class SettingsActivity extends Activity {
 
     private void buildWallpaper() {
         String wp = prefs.getWallpaper();
+        if (Wallpapers.CATEGORIES.length == 0) {
+            hintLine(content, Lang.t(this, "Обои появятся после подключения Pexels."));
+            return;
+        }
 
         // Category row: the chosen category is highlighted, the rest are one tap away.
         LinearLayout chips = new LinearLayout(this);

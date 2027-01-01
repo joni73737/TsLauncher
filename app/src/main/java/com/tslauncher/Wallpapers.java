@@ -30,22 +30,11 @@ final class Wallpapers {
     private Wallpapers() {
     }
 
-    /** Categories shown in Settings > Wallpaper: {shown name, Commons category name}. */
-    static final String[][] CATEGORIES = {
-            // Widescreen (16:9) pictures from Commons: the ones that fit a TV.
-            {"Для ТВ", "Commons featured widescreen desktop backgrounds"},
-            {"Горы", "Mountains"},
-            {"Озёра", "Lakes"},
-            {"Море", "Seascapes"},
-            {"Закаты", "Sunsets"},
-            {"Леса", "Forests"},
-            {"Водопады", "Waterfalls"},
-            {"Цветы", "Flowers"},
-            {"Города", "Cityscapes"},
-            {"Ночь", "Night photographs"},
-            {"Машины", "Cars"},
-            {"Животные", "Cats"},
-    };
+    /**
+     * Categories shown in Settings > Wallpaper: {shown name, Commons category name}.
+     * Empty for now: the Wikimedia Commons categories were removed, and Pexels will be added here.
+     */
+    static final String[][] CATEGORIES = {};
 
     /** One picture: a caption and the file name on Wikimedia Commons (without "File:"). */
     static final class Pic {
