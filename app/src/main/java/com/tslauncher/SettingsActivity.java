@@ -374,18 +374,6 @@ public class SettingsActivity extends Activity {
     }
 
     private void buildDisplay() {
-        // Screen information (real pixels, not the scaled values)
-        DisplayMetrics real = new DisplayMetrics();
-        getWindowManager().getDefaultDisplay().getRealMetrics(real);
-        content.addView(sectionLabel("Экран"));
-        infoRow(content, Lang.t(this, "Разрешение: ") + real.widthPixels + " × " + real.heightPixels + " px");
-        if (real.xdpi > 0 && real.ydpi > 0) {
-            double inches = Math.sqrt(Math.pow(real.widthPixels / real.xdpi, 2) + Math.pow(real.heightPixels / real.ydpi, 2));
-            infoRow(content, Lang.t(this, "Диагональ: ") + String.format(java.util.Locale.US, "%.1f", inches) + " \"");
-        }
-        infoRow(content, Lang.t(this, "Плотность: ") + real.densityDpi + " dpi");
-        infoRow(content, Lang.t(this, "Модель: ") + Build.MANUFACTURER + " " + Build.MODEL);
-
         // Interface scale: changes every size; the launcher restarts to apply it.
         content.addView(sectionLabel("Масштаб интерфейса"));
         addLevelOptions(prefs.getUiScale(), new String[]{"Маленький", "Обычный", "Большой"}, level -> {

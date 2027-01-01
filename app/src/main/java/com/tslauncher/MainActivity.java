@@ -571,6 +571,12 @@ public class MainActivity extends Activity {
 
     private View buildCleanerCard() {
         LinearLayout card = newCard();
+        // The whole content scales to fill the widget and sits in its middle.
+        ScaleToFit fit = new ScaleToFit(this);
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        fit.addView(body, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // Ring with the used share of memory on the left; the free amount sits beside it, centred vertically.
         LinearLayout row = new LinearLayout(this);
@@ -595,7 +601,7 @@ public class MainActivity extends Activity {
         info.addView(cleanerText);
         info.addView(cleanerTotal);
         row.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        card.addView(row, new LinearLayout.LayoutParams(
+        body.addView(row, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView button = Ui.text(this, Lang.t(this, "Очистить"), 16, 0xFFFFFFFF, true);
@@ -608,7 +614,9 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         blp.topMargin = Ui.dp(this, 12);
-        card.addView(button, blp);
+        body.addView(button, blp);
+        card.addView(fit, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return card;
     }
 
