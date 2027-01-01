@@ -88,6 +88,7 @@ public class MainActivity extends Activity {
 
     private TextView clockTime;
     private TextView clockDate;
+    private WatchFaceView watchFace;
     private TextView weatherCity;
     private ImageView weatherIcon;
     private ImageView headerBlur;
@@ -107,7 +108,8 @@ public class MainActivity extends Activity {
         @Override
         public void run() {
             updateClock();
-            ui.postDelayed(this, CLOCK_INTERVAL_MS);
+            // The analog second hand needs a tick every second; digital time needs one every 15 s.
+            ui.postDelayed(this, watchFace != null ? 1000L : CLOCK_INTERVAL_MS);
         }
     };
 
@@ -288,6 +290,7 @@ public class MainActivity extends Activity {
         // Widget views exist only while their widget is switched on; forget the old ones.
         clockTime = null;
         clockDate = null;
+        watchFace = null;
         weatherCity = null;
         weatherTemp = null;
         weatherDesc = null;
@@ -511,6 +514,14 @@ public class MainActivity extends Activity {
 
     private View buildClockCard() {
         LinearLayout card = newCard();
+        if (prefs.getClockStyle() == Prefs.CLOCK_ANALOG) {
+            // The watch face is square and fills the card's height, less its padding.
+            int pad = Ui.dp(this, 20);
+            int side = Ui.dp(this, 240 * prefs.widgetScale()) - 2 * pad;
+            watchFace = new WatchFaceView(this, side);
+            card.addView(watchFace, new LinearLayout.LayoutParams(side, side));
+            return card;
+        }
         clockTime = singleLine("--:--", 84, theme.text, true);
         clockTime.setGravity(Gravity.CENTER);
         clockDate = singleLine("", 18, theme.text, false);
@@ -723,6 +734,9 @@ public class MainActivity extends Activity {
             weatherIcon.setImageResource(WeatherClient.iconFor(w.code));
         }
         weatherTemp.setText(Math.round(w.temp) + "°");
+        if (watchFace != null) {
+            watchFace.setWeather(Math.round(w.temp) + "°C", w.code);
+        }
         weatherDesc.setText(WeatherClient.describe(w.code));
         weatherDetails.setText(String.format(Locale.US,
                 Lang.t(this, "Влажность %d%%  ·  Ветер %.0f км/ч  ·  Давление %.0f гПа"),
@@ -813,10 +827,14 @@ public class MainActivity extends Activity {
     }
 
     private void updateClock() {
+        Date now = new Date();
+        if (watchFace != null) {
+            watchFace.setTime(now);
+            return;
+        }
         if (clockTime == null) {
             return;
         }
-        Date now = new Date();
         clockTime.setText(timeFormat.format(now));
         clockDate.setText(dateFormat.format(now));
     }

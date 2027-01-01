@@ -259,6 +259,19 @@ final class Prefs {
         sp.edit().putInt(KEY_TILE_STYLE, style).commit();
     }
 
+    /** Clock widget: 0 digital, 1 analog watch face. */
+    static final int CLOCK_DIGITAL = 0;
+    static final int CLOCK_ANALOG = 1;
+    private static final String KEY_CLOCK_STYLE = "clock_style";
+
+    int getClockStyle() {
+        return sp.getInt(KEY_CLOCK_STYLE, CLOCK_DIGITAL);
+    }
+
+    void setClockStyle(int style) {
+        sp.edit().putInt(KEY_CLOCK_STYLE, style).commit();
+    }
+
     float iconScale() {
         return ICON_SCALE[getIconSize()];
     }

@@ -230,7 +230,7 @@ public class SettingsActivity extends Activity {
         String[][] themes = {
                 {Theme.AURORA, "Аврора"}, {Theme.DARK, "Тёмная"}, {Theme.LIGHT, "Светлая"},
                 {Theme.TRANSPARENT, "Прозрачная"}, {Theme.GLASS, "Стекло"},
-                {Theme.GRADIENT, "Градиент"}, {Theme.COLORFUL, "Цветная"}
+                {Theme.GRADIENT, "Градиент"}, {Theme.COLORFUL, "Цветная"}, {Theme.PEARL, "Перламутр"}
         };
         content.addView(Ui.text(this, Lang.t(this, "Тем: ") + themes.length
                 + Lang.t(this, ", выберите одну"), 18, theme.textSecondary, false), matchWrap());
@@ -399,6 +399,13 @@ public class SettingsActivity extends Activity {
         content.addView(sectionLabel("Размер виджетов"));
         addLevelOptions(prefs.getWidgetSize(), new String[]{"Маленькие", "Обычные", "Большие"}, level -> {
             prefs.setWidgetSize(level);
+            build();
+        });
+
+        // Clock style: digital, or the analog watch face.
+        content.addView(sectionLabel("Стиль часов"));
+        addLevelOptions(prefs.getClockStyle(), new String[]{"Цифровые", "Аналоговые"}, level -> {
+            prefs.setClockStyle(level);
             build();
         });
     }

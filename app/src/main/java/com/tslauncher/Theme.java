@@ -14,6 +14,7 @@ final class Theme {
     static final String GRADIENT = "gradient";
     static final String COLORFUL = "colorful";
     static final String AURORA = "aurora";
+    static final String PEARL = "pearl";
 
     final int background;
     final int[] gradient;       // null for a flat background
@@ -48,6 +49,13 @@ final class Theme {
     static Theme of(String name) {
         if (name == null || AURORA.equals(name)) {
             return aurora();
+        }
+        if (PEARL.equals(name)) {
+            // Mother-of-pearl: a soft off-white sheen with dark text and a warm metal accent.
+            Theme t = new Theme(0xFFF4F1EA, new int[]{0xFFFBFAF6, 0xFFE9E5DC, 0xFFF7F5F0}, 0xFFFFFFFF,
+                    0xFF2B2A2E, 0xFF77726A, 0xFF9C8460, false, false);
+            t.cardGradient = new int[]{0xFFFFFFFF, 0xFFEDEAE2};
+            return t;
         }
         if (LIGHT.equals(name)) {
             return new Theme(0xFFF2F2F7, null, 0xFFFFFFFF, 0xFF1C1C1E, 0xFF6E6E73,
