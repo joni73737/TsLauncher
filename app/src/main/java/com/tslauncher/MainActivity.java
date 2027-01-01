@@ -551,12 +551,6 @@ public class MainActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.addView(iconView(R.drawable.ic_cleaner, theme.textSecondary, 18));
-        TextView title = singleLine(Lang.t(this, "Очистка"), 15, theme.textSecondary, false);
-        title.setPadding(Ui.dp(this, 8), 0, 0, 0);
-        head.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        card.addView(head, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // Ring with the used share of memory, and the free amount beside it.
         LinearLayout row = new LinearLayout(this);
