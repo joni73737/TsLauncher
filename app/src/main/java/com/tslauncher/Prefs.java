@@ -267,7 +267,9 @@ final class Prefs {
 
     /** "theme", "grad0".."grad2" or "custom". */
     String getWallpaper() {
-        return sp.getString(KEY_WALLPAPER, defaultWallpaper());
+        String wp = sp.getString(KEY_WALLPAPER, defaultWallpaper());
+        // Online wallpapers were removed: an old choice falls back to the built-in picture.
+        return wp.startsWith(ONLINE_PREFIX) ? defaultWallpaper() : wp;
     }
 
     void setWallpaper(String value) {
@@ -340,9 +342,9 @@ final class Prefs {
         return "https://picsum.photos/id/" + value + "/1920/1080";
     }
 
-    /** Default wallpaper: a Wikimedia Commons photo of a lake at sunset. */
+    /** Default wallpaper: the built-in picture of mountains under a crescent moon. */
     static String defaultWallpaper() {
-        return ONLINE_PREFIX + Wallpapers.commonsUrl("Sun over Lake Hawea, New Zealand.jpg", 1920);
+        return LOCAL_PREFIX + "wallpaper_night";
     }
 
     String exportJson() {

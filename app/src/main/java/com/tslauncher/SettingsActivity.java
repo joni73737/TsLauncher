@@ -658,6 +658,11 @@ public class SettingsActivity extends Activity {
         if (wp.startsWith(Prefs.ONLINE_PREFIX)) {
             return Wallpapers.load(this, Prefs.onlineWallpaperUrl(wp.substring(Prefs.ONLINE_PREFIX.length())), 4);
         }
+        if (wp.startsWith(Prefs.LOCAL_PREFIX)) {
+            int id = getResources().getIdentifier(
+                    wp.substring(Prefs.LOCAL_PREFIX.length()), "drawable", getPackageName());
+            return id == 0 ? null : BitmapFactory.decodeResource(getResources(), id, opts);
+        }
         String uri = prefs.getWallpaperUri();
         if ("custom".equals(wp) && uri != null) {
             try (InputStream in = getContentResolver().openInputStream(Uri.parse(uri))) {

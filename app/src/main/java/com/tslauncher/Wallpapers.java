@@ -34,20 +34,14 @@ final class Wallpapers {
      * Unsplash access key (public "Access Key" from the Unsplash developer page). Unsplash asks
      * that it stays private; it is used only to search and to count downloads.
      */
-    static final String UNSPLASH_ACCESS_KEY = "qwto5tICbDcJSBGgj0UL8udAVRIhUk2dsyS70GOb_S0";
+    static final String UNSPLASH_ACCESS_KEY = "";
 
     /**
      * Categories shown in Settings > Wallpaper: {shown name, source}. A source starting with
      * "unsplash:" is an Unsplash search; anything else is a Wikimedia Commons category.
+     * Empty: online wallpapers are switched off, and only the built-in picture is used.
      */
-    static final String[][] CATEGORIES = {
-            {"Природа", "unsplash:nature landscape"},
-            {"Горы", "unsplash:mountains"},
-            {"Море", "unsplash:ocean"},
-            {"Ночь", "unsplash:night sky"},
-            {"Город", "unsplash:city skyline"},
-            {"Космос", "unsplash:galaxy"},
-    };
+    static final String[][] CATEGORIES = {};
 
     /** One picture: a caption, the thumbnail and full-size addresses, and the Unsplash download link (or null). */
     static final class Pic {

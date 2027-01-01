@@ -752,8 +752,9 @@ public class MainActivity extends Activity {
                     wp.substring(Prefs.LOCAL_PREFIX.length()), "drawable", getPackageName());
             if (id != 0) {
                 bg.execute(() -> {
+                    // Full size, so the picture stays sharp on the TV.
                     BitmapFactory.Options opts = new BitmapFactory.Options();
-                    opts.inSampleSize = 2;
+                    opts.inSampleSize = 1;
                     final Bitmap bitmap = BitmapFactory.decodeResource(getResources(), id, opts);
                     if (bitmap != null) {
                         ui.post(() -> {
