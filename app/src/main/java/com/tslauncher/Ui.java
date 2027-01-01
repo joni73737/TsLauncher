@@ -87,9 +87,9 @@ final class Ui {
             }
             view.setBackground(g);
             float s = hasFocus ? 1.06f : 1f;
-            if (hasFocus) {
-                grow.bringToFront();
-            }
+            // Lift the grown view with Z instead of bringToFront(): bringToFront reorders the grid's
+            // children, and the remote's up/down moves follow that order, which made focus jump around.
+            grow.setTranslationZ(hasFocus ? dp(c, 8) : 0f);
             grow.animate().scaleX(s).scaleY(s).setDuration(120).start();
         });
     }
