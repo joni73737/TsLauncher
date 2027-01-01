@@ -705,6 +705,8 @@ public class SettingsActivity extends Activity {
     /** Shortcuts to Android's own settings screens. A screen the device lacks shows a message. */
     private void buildSystem() {
         String[][] screens = {
+                // Opens Android's list of home apps; choose this launcher there and pick "always".
+                {Settings.ACTION_HOME_SETTINGS, "Лаунчер по умолчанию"},
                 {Settings.ACTION_SETTINGS, "Все настройки"},
                 {Settings.ACTION_WIFI_SETTINGS, "Wi‑Fi"},
                 {Settings.ACTION_BLUETOOTH_SETTINGS, "Bluetooth"},
