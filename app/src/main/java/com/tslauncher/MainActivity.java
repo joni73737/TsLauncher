@@ -83,6 +83,8 @@ public class MainActivity extends Activity {
     /** Prefix of an entry in the app order that stands for a folder, e.g. "folder:f123". */
     private static final String FOLDER_PREFIX = "folder:";
     private String movingPkg;
+    /** Rows of the open panel (action menu, folder picker), in order, for remote up/down. */
+    private final List<View> menuRows = new ArrayList<>();
 
     private TextView clockTime;
     private TextView clockDate;
@@ -181,9 +183,30 @@ public class MainActivity extends Activity {
         int key = event.getKeyCode();
         resetScreensaverTimer();
         if (screensaver != null) { hideScreensaver(); return true; }
+        // Holding OK repeats the key; those repeats must not press the row the menu just focused.
+        if ((key == KeyEvent.KEYCODE_DPAD_CENTER || key == KeyEvent.KEYCODE_ENTER)
+                && event.getRepeatCount() > 0) {
+            return true;
+        }
         if (menuOverlay != null) {
             if (key == KeyEvent.KEYCODE_BACK) {
                 hideMenu();
+                return true;
+            }
+            // Keep up/down inside the panel: the grid behind it must not take focus.
+            if (!menuRows.isEmpty() && (key == KeyEvent.KEYCODE_DPAD_UP || key == KeyEvent.KEYCODE_DPAD_DOWN
+                    || key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT)) {
+                int cur = -1;
+                for (int i = 0; i < menuRows.size(); i++) {
+                    if (menuRows.get(i).hasFocus()) { cur = i; break; }
+                }
+                int next = cur < 0 ? 0 : cur;
+                if (cur >= 0 && (key == KeyEvent.KEYCODE_DPAD_DOWN || key == KeyEvent.KEYCODE_DPAD_RIGHT)) {
+                    next = Math.min(cur + 1, menuRows.size() - 1);
+                } else if (cur >= 0 && (key == KeyEvent.KEYCODE_DPAD_UP || key == KeyEvent.KEYCODE_DPAD_LEFT)) {
+                    next = Math.max(cur - 1, 0);
+                }
+                menuRows.get(next).requestFocus();
                 return true;
             }
             return super.dispatchKeyEvent(event);
@@ -261,6 +284,7 @@ public class MainActivity extends Activity {
 
     private void buildUi() {
         menuOverlay = null;
+        menuRows.clear();
         // Widget views exist only while their widget is switched on; forget the old ones.
         clockTime = null;
         clockDate = null;
@@ -949,6 +973,7 @@ public class MainActivity extends Activity {
     }
 
     private void hideMenu() {
+        menuRows.clear();
         if (menuOverlay != null) {
             rootFrame.removeView(menuOverlay);
             menuOverlay = null;
@@ -987,6 +1012,7 @@ public class MainActivity extends Activity {
             }
         });
         panel.addView(row);
+        menuRows.add(row);
         return row;
     }
 
