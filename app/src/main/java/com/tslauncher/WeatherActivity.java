@@ -27,7 +27,7 @@ public class WeatherActivity extends Activity {
 
     private Prefs prefs;
     private Theme theme;
-    private LinearLayout list;
+    private android.widget.GridLayout list;
     private TextView status;
 
     @Override
@@ -61,8 +61,9 @@ public class WeatherActivity extends Activity {
         status = Ui.text(this, Lang.t(this, "Загрузка…"), 16, theme.textSecondary, false);
         status.setPadding(0, Ui.dp(this, 16), 0, Ui.dp(this, 16));
         content.addView(status);
-        list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
+        // Each day is a tall tile; five tiles sit in a row, so the ten days fit in two rows.
+        list = new android.widget.GridLayout(this);
+        list.setColumnCount(5);
         content.addView(list);
 
         final String key = WeatherClient.key(lat, lon, "daily");
@@ -117,36 +118,44 @@ public class WeatherActivity extends Activity {
         }
     }
 
+    /** One day as a tall tile: the colour icon on top, then the name, condition, rain and temperatures. */
     private LinearLayout dayRow(String day, int code, int rain, double tmin, double tmax) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        int p = Ui.dp(this, 16);
-        row.setPadding(p, p, p, p);
-        row.setBackground(theme.surface(this, 16));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, 0, 0, Ui.dp(this, 10));
-        row.setLayoutParams(lp);
-        Ui.makeFocusable(row, this, () -> theme.surface(this, 16), theme.accent);
+        LinearLayout tile = new LinearLayout(this);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(Gravity.CENTER_HORIZONTAL);
+        int p = Ui.dp(this, 14);
+        tile.setPadding(p, p + Ui.dp(this, 6), p, p + Ui.dp(this, 6));
+        tile.setBackground(theme.surface(this, 20));
+        int m = Ui.dp(this, 8);
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        int width = (dm.widthPixels - Ui.dp(this, 96)) / 5 - 2 * m;
+        android.widget.GridLayout.LayoutParams glp = new android.widget.GridLayout.LayoutParams();
+        glp.width = width;
+        glp.setMargins(m, m, m, m);
+        tile.setLayoutParams(glp);
+        Ui.makeFocusable(tile, this, () -> theme.surface(this, 20), theme.accent);
 
-        row.addView(Ui.text(this, day, 18, theme.text, true), weight(2.6f));
-        LinearLayout condition = new LinearLayout(this);
-        condition.setOrientation(LinearLayout.HORIZONTAL);
-        condition.setGravity(Gravity.CENTER_VERTICAL);
+        // Colour icons keep their own colours, so no tint is set.
         ImageView icon = new ImageView(this);
         icon.setImageResource(WeatherClient.iconFor(code));
-        icon.setColorFilter(theme.text);
-        icon.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 30), Ui.dp(this, 30)));
-        condition.addView(icon);
+        icon.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 84), Ui.dp(this, 84)));
+        tile.addView(icon);
+
+        TextView dayText = Ui.text(this, day, 20, theme.text, true);
+        dayText.setGravity(Gravity.CENTER);
+        tile.addView(dayText);
         TextView description = Ui.text(this, WeatherClient.describe(code), 16, theme.textSecondary, false);
-        description.setPadding(Ui.dp(this, 12), 0, 0, 0);
-        condition.addView(description);
-        row.addView(condition, weight(2.2f));
+        description.setGravity(Gravity.CENTER);
+        tile.addView(description);
+        TextView temps = Ui.text(this, Math.round(tmax) + "° / " + Math.round(tmin) + "°", 26, theme.text, true);
+        temps.setGravity(Gravity.CENTER);
+        temps.setPadding(0, Ui.dp(this, 12), 0, 0);
+        tile.addView(temps);
         String rainText = rain < 0 ? "" : Lang.t(this, "Осадки") + " " + rain + "%";
-        row.addView(Ui.text(this, rainText, 15, theme.textSecondary, false), weight(1.8f));
-        row.addView(Ui.text(this, Math.round(tmax) + "° / " + Math.round(tmin) + "°", 20, theme.text, true), weight(1.6f));
-        return row;
+        TextView rainView = Ui.text(this, rainText, 15, theme.textSecondary, false);
+        rainView.setGravity(Gravity.CENTER);
+        tile.addView(rainView);
+        return tile;
     }
 
     private LinearLayout.LayoutParams weight(float w) {

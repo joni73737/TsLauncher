@@ -511,9 +511,9 @@ public class MainActivity extends Activity {
 
     private View buildClockCard() {
         LinearLayout card = newCard();
-        clockTime = singleLine("--:--", 48, theme.text, true);
+        clockTime = singleLine("--:--", 84, theme.text, true);
         clockTime.setGravity(Gravity.CENTER);
-        clockDate = singleLine("", 15, theme.text, false);
+        clockDate = singleLine("", 18, theme.text, false);
         clockDate.setGravity(Gravity.CENTER);
         clockDate.setPadding(Ui.dp(this, 14), Ui.dp(this, 6), Ui.dp(this, 14), Ui.dp(this, 6));
         clockDate.setBackground(Ui.box(this, 0x33FFFFFF, 14));
@@ -526,26 +526,25 @@ public class MainActivity extends Activity {
         return card;
     }
 
-    /** Weather: big condition icon on the left, city and temperature on the right. */
+    /** Weather: the colour condition icon centred on top, then city, temperature and details. */
     private View buildWeatherCard() {
         LinearLayout card = newCard();
-        LinearLayout top = new LinearLayout(this);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        weatherIcon = iconView(R.drawable.ic_weather, theme.text, 72);
-        top.addView(weatherIcon);
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(Ui.dp(this, 16), 0, 0, 0);
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        // Colour icons keep their own colours, so no tint is set on this view.
+        weatherIcon = new ImageView(this);
+        weatherIcon.setImageResource(R.drawable.ic_wx_partly);
+        weatherIcon.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 92), Ui.dp(this, 92)));
+        card.addView(weatherIcon);
         weatherCity = Ui.text(this, Lang.t(this, "Загрузка…"), 16, theme.textSecondary, false);
+        weatherCity.setGravity(Gravity.CENTER);
         weatherTemp = Ui.text(this, "--°", 52, theme.text, true);
-        col.addView(weatherCity);
-        col.addView(weatherTemp);
-        top.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        card.addView(top, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        weatherTemp.setGravity(Gravity.CENTER);
+        card.addView(weatherCity);
+        card.addView(weatherTemp);
         weatherDesc = Ui.text(this, "", 18, theme.text, false);
+        weatherDesc.setGravity(Gravity.CENTER);
         weatherDetails = Ui.text(this, "", 13, theme.textSecondary, false);
+        weatherDetails.setGravity(Gravity.CENTER);
         card.addView(weatherDesc);
         card.addView(weatherDetails);
         Ui.makeFocusable(card, this, () -> theme.surface(this, 24), theme.accent);
