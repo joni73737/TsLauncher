@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">Ts launcher</string>
     <string name="settings_title">Настройки Ts launcher</string>
+    <string name="home_guard_desc">Открывает Ts launcher поверх стандартного лаунчера при включении и при нажатии Домой.</string>
 </resources>
