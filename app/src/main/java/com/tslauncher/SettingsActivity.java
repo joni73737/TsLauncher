@@ -169,6 +169,7 @@ public class SettingsActivity extends Activity {
             case "extras": buildExtras(); break;
             case "apps": buildApps(); break;
             case "system": buildSystem(); break;
+            case "about": buildAbout(); break;
             case "hidden": buildHidden(); break;
             default: break;
         }
@@ -189,6 +190,7 @@ public class SettingsActivity extends Activity {
         navItem(nav, "language", "Язык / Language", R.drawable.ic_info);
         navItem(nav, "apps", "Приложения", R.drawable.ic_play);
         navItem(nav, "system", "Системные настройки", R.drawable.ic_wifi);
+        navItem(nav, "about", "О сборке", R.drawable.ic_info);
         navItem(nav, "extras", "Дополнительно", R.drawable.ic_move);
         addOption(nav, Lang.t(this, "Закрыть"), this::finish, null);
     }
@@ -460,6 +462,7 @@ public class SettingsActivity extends Activity {
             case "extras": return "Дополнительно";
             case "apps": return "Приложения";
             case "system": return "Системные настройки";
+            case "about": return "О сборке";
             default: return "";
         }
     }
@@ -727,6 +730,26 @@ public class SettingsActivity extends Activity {
         } catch (ActivityNotFoundException e) {
             Toast.makeText(this, "Этот экран недоступен на устройстве", Toast.LENGTH_LONG).show();
         }
+    }
+
+    /** Build details to quote when writing feedback about this build. */
+    private void buildAbout() {
+        String version = "?";
+        int code = 0;
+        String pkg = getPackageName();
+        try {
+            android.content.pm.PackageInfo info = getPackageManager().getPackageInfo(pkg, 0);
+            version = info.versionName;
+            code = info.versionCode;
+        } catch (PackageManager.NameNotFoundException e) {
+            // Cannot happen for the running app; the fields keep their placeholder values.
+        }
+        infoRow(content, Lang.t(this, "Версия: ") + version);
+        infoRow(content, Lang.t(this, "Номер сборки: ") + code);
+        infoRow(content, Lang.t(this, "Пакет: ") + pkg);
+        infoRow(content, Lang.t(this, "Android: ") + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")");
+        infoRow(content, Lang.t(this, "Устройство: ") + Build.MANUFACTURER + " " + Build.MODEL);
+        hintLine(content, Lang.t(this, "В отзыве укажите эти данные и что именно не работает."));
     }
 
     private void buildExtras() {
