@@ -4,16 +4,28 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- T: a bar with a stem -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M28,36H54V43H44.5V72H37.5V43H28Z" />
-    <!-- s: a stroked lowercase s -->
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="5"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M78,54C76,51 72,50 69,50C65,50 62,52 62,55C62,62 79,60 79,66C79,70 75,72 70,72C66,72 63,70 60,67" />
+    <!-- Logo drawn in the centre of the safe zone: scaled 0.8 about the middle. -->
+    <group
+        android:scaleX="0.8"
+        android:scaleY="0.8"
+        android:translateX="10.8"
+        android:translateY="10.8">
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#C7CCD6"
+            android:strokeWidth="3"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M22,38L48,18L76,38" />
+        <path
+            android:fillColor="#E5E7EB"
+            android:pathData="M24,48H52V54H42V84H34V54H24Z" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#22D3EE"
+            android:strokeWidth="5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M82,56C80,52 75,50 70,50C64,50 60,53 60,58C60,66 82,64 82,74C82,79 77,82 71,82C65,82 61,79 59,75" />
+    </group>
 </vector>
