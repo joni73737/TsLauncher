@@ -876,13 +876,27 @@ public class SettingsActivity extends Activity {
 
     private void addTile(String label, Runnable onClick, Runnable onLong) {
         final boolean selected = label.startsWith("✓");
+        // The check mark is its own view at the top, so the name itself sits exactly in the middle.
+        String name = selected ? label.substring(1).trim() : label;
         int side = tileSide();
-        TextView t = Ui.text(this, label, 18, theme.text, selected);
-        t.setGravity(Gravity.CENTER);
-        t.setMaxLines(3);
-        t.setEllipsize(TextUtils.TruncateAt.END);
+        FrameLayout t = new FrameLayout(this);
+        TextView text = Ui.text(this, name, 18, theme.text, selected);
+        text.setGravity(Gravity.CENTER);
+        text.setMaxLines(3);
+        text.setEllipsize(TextUtils.TruncateAt.END);
         int p = Ui.dp(this, 12);
-        t.setPadding(p, p, p, p);
+        text.setPadding(p, p, p, p);
+        t.addView(text, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
+        if (selected) {
+            TextView check = Ui.text(this, "✓", 20, 0xFFFFFFFF, true);
+            check.setGravity(Gravity.CENTER);
+            check.setBackground(Ui.box(this, theme.accent, 12));
+            int cs = Ui.dp(this, 24);
+            FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(cs, cs, Gravity.TOP | Gravity.END);
+            clp.setMargins(0, Ui.dp(this, 8), Ui.dp(this, 8), 0);
+            t.addView(check, clp);
+        }
         Ui.makeFocusable(t, this, () -> {
             android.graphics.drawable.GradientDrawable g = theme.surface(this, 20);
             if (selected) {
