@@ -519,7 +519,7 @@ public class MainActivity extends Activity {
             LinearLayout card = newCard();
             int total = Ui.dp(this, 240 * prefs.widgetScale());
             card.setMinimumHeight(total);
-            watchFace = new WatchFaceView(this, (int) (total * 0.56f));
+            watchFace = new WatchFaceView(this, (int) (total * 0.66f));
             card.addView(watchFace, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             clockTime = singleLine("--:--", 30, theme.text, true);
