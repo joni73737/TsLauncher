@@ -469,6 +469,19 @@ public class MainActivity extends Activity {
 
     /** Shows only the widgets that are switched on in settings. */
     private View buildWidgets() {
+        LinearLayout row = buildWidgetRow();
+        // The row's width is a share of the page: the rest is split evenly on both sides.
+        int pct = prefs.widgetWidthPct();
+        float side = (100 - pct) / 2f;
+        LinearLayout outer = new LinearLayout(this);
+        outer.setOrientation(LinearLayout.HORIZONTAL);
+        outer.addView(new View(this), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, side));
+        outer.addView(row, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, pct));
+        outer.addView(new View(this), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, side));
+        return outer;
+    }
+
+    private LinearLayout buildWidgetRow() {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         if (prefs.isWidgetVisible("clock")) {
@@ -487,7 +500,7 @@ public class MainActivity extends Activity {
 
     private void addWidget(LinearLayout row, View card, float weight) {
         // The size setting is the minimum height; a widget grows if its content needs more room.
-        card.setMinimumHeight(Ui.dp(this, 240 * prefs.widgetScale()));
+        card.setMinimumHeight(Ui.dp(this, 240 * prefs.widgetScale() * prefs.widgetHeightPct() / 100f));
         row.addView(card, cardParams(weight));
     }
 
@@ -529,7 +542,7 @@ public class MainActivity extends Activity {
             // Card with the same background as the weather card: the dial centred, then the
             // digital time and the date with the month underneath.
             LinearLayout card = newCard();
-            int total = Ui.dp(this, 240 * prefs.widgetScale());
+            int total = Ui.dp(this, 240 * prefs.widgetScale() * prefs.widgetHeightPct() / 100f);
             card.setMinimumHeight(total);
             watchFace = new WatchFaceView(this, (int) (total * 0.66f));
             card.addView(watchFace, new LinearLayout.LayoutParams(
@@ -882,7 +895,8 @@ public class MainActivity extends Activity {
         float density = getResources().getDisplayMetrics().density;
         // Room left for the focused tile to grow and for its glow, at any interface scale.
         int fits = (int) (cellWidth() / density) - 24;
-        return Math.max(64, Math.min(tileWidthDp(), fits));
+        int wanted = tileWidthDp() * prefs.tileWidthPct() / 100;
+        return Math.max(64, Math.min(wanted, fits));
     }
 
     private void fillApps() {
@@ -993,7 +1007,7 @@ public class MainActivity extends Activity {
         // proportions at any grid (4, 5 or 6 columns) and any interface scale, because the tile does.
         final int spread = Math.max(Ui.dp(this, 3), Math.round(tileW * 0.035f));
         final int innerW = tileW - 2 * spread;
-        final int innerH = wide ? innerW / 2 : innerW; // wide 2:1 (180x90), square 1:1
+        final int innerH = (wide ? innerW / 2 : innerW) * prefs.tileHeightPct() / 100; // wide 2:1 (180x90), square 1:1
         final int boxH = innerH + 2 * spread;
         // Corners: 30% of the icon's shorter side.
         final int radius = Math.round(Math.min(innerW, innerH) * 0.3f);
@@ -1196,7 +1210,7 @@ public class MainActivity extends Activity {
         final int tileW = Ui.dp(this, tileDp());
         final int spread = Math.max(Ui.dp(this, 3), Math.round(tileW * 0.035f));
         final int innerW = tileW - 2 * spread;
-        final int innerH = wide ? innerW / 2 : innerW;
+        final int innerH = (wide ? innerW / 2 : innerW) * prefs.tileHeightPct() / 100;
         final int boxH = innerH + 2 * spread;
         FrameLayout art = new FrameLayout(this);
         art.setBackground(theme.surface(this, 24));

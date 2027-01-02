@@ -280,6 +280,29 @@ final class Prefs {
         return WIDGET_SCALE[getWidgetSize()];
     }
 
+    /** Fine sizes in percent (60..140, step 10): app tile width and height, widget width and height. */
+    static final int SIZE_MIN = 60;
+    static final int SIZE_MAX = 140;
+    static final int SIZE_STEP = 10;
+    private static final String KEY_TILE_W = "tile_w_pct";
+    private static final String KEY_TILE_H = "tile_h_pct";
+    private static final String KEY_WIDGET_W = "widget_w_pct";
+    private static final String KEY_WIDGET_H = "widget_h_pct";
+
+    int tileWidthPct() { return sp.getInt(KEY_TILE_W, 100); }
+    int tileHeightPct() { return sp.getInt(KEY_TILE_H, 100); }
+    int widgetWidthPct() { return sp.getInt(KEY_WIDGET_W, 100); }
+    int widgetHeightPct() { return sp.getInt(KEY_WIDGET_H, 100); }
+
+    void setTileWidthPct(int v) { sp.edit().putInt(KEY_TILE_W, clampSize(v)).commit(); }
+    void setTileHeightPct(int v) { sp.edit().putInt(KEY_TILE_H, clampSize(v)).commit(); }
+    void setWidgetWidthPct(int v) { sp.edit().putInt(KEY_WIDGET_W, clampSize(v)).commit(); }
+    void setWidgetHeightPct(int v) { sp.edit().putInt(KEY_WIDGET_H, clampSize(v)).commit(); }
+
+    static int clampSize(int v) {
+        return Math.max(SIZE_MIN, Math.min(SIZE_MAX, v));
+    }
+
     /** Context whose density is scaled by the chosen interface size; use it in attachBaseContext. */
     static Context withUiScale(Context base) {
         float scale = UI_SCALE[new Prefs(base).getUiScale()];

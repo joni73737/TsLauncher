@@ -429,6 +429,27 @@ public class SettingsActivity extends Activity {
             build();
         });
         endTiles();
+
+        // Fine sizes: one step at a time, for width and height separately.
+        addSizeStepper("Ширина плиток", prefs.tileWidthPct(), prefs::setTileWidthPct);
+        addSizeStepper("Высота плиток", prefs.tileHeightPct(), prefs::setTileHeightPct);
+        addSizeStepper("Ширина виджетов", prefs.widgetWidthPct(), prefs::setWidgetWidthPct);
+        addSizeStepper("Высота виджетов", prefs.widgetHeightPct(), prefs::setWidgetHeightPct);
+    }
+
+    /** A size in percent with two arrows: Меньше (smaller) and Больше (bigger), one step of 10% each. */
+    private void addSizeStepper(String title, int current, java.util.function.IntConsumer save) {
+        content.addView(sectionLabel(title + ": " + current + "%"));
+        beginTiles();
+        addOption(content, Lang.t(this, "Меньше"), () -> {
+            save.accept(current - Prefs.SIZE_STEP);
+            build();
+        }, null);
+        addOption(content, Lang.t(this, "Больше"), () -> {
+            save.accept(current + Prefs.SIZE_STEP);
+            build();
+        }, null);
+        endTiles();
     }
 
     private TextView sectionLabel(String text) {
