@@ -395,15 +395,23 @@ public class MainActivity extends Activity {
         lp.setMargins(Ui.dp(this, 6), 0, 0, 0);
         icon.setLayoutParams(lp);
         icon.setColorFilter(theme.text);
-        // Bare icon on the panel's backdrop: no plate and no border; when focused a square light patch shows.
+        // Bare icon on the panel's backdrop: no plate and no square. When focused, a soft white light
+        // shines around the icon itself.
         icon.setBackgroundColor(0x00000000);
         icon.setFocusable(true);
-        icon.setOnFocusChangeListener((v, hasFocus) -> v.setBackgroundColor(hasFocus ? 0x33FFFFFF : 0x00000000));
         icon.setOnClickListener(v -> action.run());
-        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(Ui.dp(this, 34), Ui.dp(this, 34));
-        flp.setMargins(Ui.dp(this, 4), 0, 0, 0);
-        icon.setLayoutParams(flp);
-        return icon;
+        int spread = Ui.dp(this, 5);
+        FrameLayout frame = new FrameLayout(this);
+        Halo halo = new Halo(this, Ui.dp(this, 12) + spread, spread);
+        frame.addView(halo, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        frame.addView(icon, new FrameLayout.LayoutParams(Ui.dp(this, 34), Ui.dp(this, 34), Gravity.CENTER));
+        icon.setOnFocusChangeListener((v, hasFocus) -> halo.setOn(hasFocus));
+        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
+                Ui.dp(this, 34) + 2 * spread, Ui.dp(this, 34) + 2 * spread);
+        flp.setMargins(Ui.dp(this, 2), 0, 0, 0);
+        frame.setLayoutParams(flp);
+        return frame;
     }
 
     /**
