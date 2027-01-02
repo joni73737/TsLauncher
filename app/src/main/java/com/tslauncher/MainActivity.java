@@ -1431,9 +1431,26 @@ public class MainActivity extends Activity {
         toast(Lang.t(this, "Скрыто. Вернуть можно в настройках"));
     }
 
+    /**
+     * Opens the app's info screen (where Uninstall is). TV boxes differ: some lack the standard action,
+     * so the screen is tried several ways in turn, and the app list is the last resort.
+     */
     private void openAppInfo(String pkg) {
-        startSafely(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.parse("package:" + pkg)));
+        Intent[] options = {
+                new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg)),
+                new Intent().setClassName("com.android.settings", "com.android.settings.applications.InstalledAppDetails")
+                        .putExtra("package", pkg),
+                new Intent(Settings.ACTION_MANAGE_APPLICATIONS)
+        };
+        for (Intent option : options) {
+            try {
+                startActivity(option);
+                return;
+            } catch (ActivityNotFoundException | SecurityException e) {
+                // Not on this box: try the next way.
+            }
+        }
+        toast(Lang.t(this, "Этот раздел недоступен на вашей приставке"));
     }
 
     private void uninstall(String pkg) {
@@ -1453,7 +1470,7 @@ public class MainActivity extends Activity {
             startSafely(del);
         } else {
             toast(Lang.t(this, "Нажмите «Удалить» в информации о приложении"));
-            startSafely(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg)));
+            openAppInfo(pkg);
         }
     }
 
