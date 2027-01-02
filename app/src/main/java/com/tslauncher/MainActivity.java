@@ -977,14 +977,14 @@ public class MainActivity extends Activity {
         final boolean wide = prefs.getTileStyle() == Prefs.TILES_WIDE;
         final int tileW = Ui.dp(this, tileWidthDp());
         // Corners are large, like the Wi-Fi and Bluetooth buttons in the quick bar: 30% of the side.
-        final float radiusDp = (wide ? 101 : tileWidthDp()) * 0.3f;
+        final float radiusDp = (wide ? 90 : tileWidthDp()) * 0.3f;
         final int radius = Ui.dp(this, radiusDp);
         int artH;
         View art;
         if (wide) {
-            // Wide tile: 180x101 dp, the 16:9 frame; a banner fills it, an icon sits in its middle.
+            // Wide tile: 180x90 dp; a banner fills it, an icon sits in its middle.
             art = bannerFrame(app, pack, radius);
-            artH = Ui.dp(this, 101);
+            artH = Ui.dp(this, 90);
         } else {
             ImageView iv = new ImageView(this);
             if (pack != null) {
@@ -1002,29 +1002,34 @@ public class MainActivity extends Activity {
             artH = tileW;
         }
 
-        // The icon sits in a frame with room for the white glow around it.
-        final int spread = Ui.dp(this, 8);
+        // The icon itself has no glow or border; the focused app grows and shows its name.
         FrameLayout frame = new FrameLayout(this);
-        Halo halo = new Halo(this, radius + spread, spread);
-        frame.addView(halo, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         frame.addView(art, new FrameLayout.LayoutParams(tileW, artH, Gravity.CENTER));
-        tile.addView(frame, new LinearLayout.LayoutParams(tileW + 2 * spread, artH + 2 * spread));
+        tile.addView(frame, new LinearLayout.LayoutParams(tileW, artH));
 
-        TextView label = Ui.text(this, app.label, 14, theme.text, true);
+        TextView label = Ui.text(this, app.label, 15, theme.text, false);
+        label.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        label.setLetterSpacing(0.02f);
         label.setSingleLine(true);
         label.setEllipsize(TextUtils.TruncateAt.END);
         label.setGravity(Gravity.CENTER);
+        label.setAlpha(0f);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = Ui.dp(this, 10);
+        lp.topMargin = Ui.dp(this, 8);
         tile.addView(label, lp);
 
-        // The focused app grows, gets a white border and a white glow (the whole tile, label included).
         Ui.makeFocusable(art, this,
                 () -> pack != null ? Ui.box(this, pack.color, radiusDp) : glassTile(radiusDp),
-                0xFFFFFFFF, tile);
-        chainFocus(art, halo);
+                0x00000000, tile);
+        // The name fades in while the app is focused and fades out when focus moves on.
+        View.OnFocusChangeListener base = art.getOnFocusChangeListener();
+        art.setOnFocusChangeListener((view, hasFocus) -> {
+            if (base != null) {
+                base.onFocusChange(view, hasFocus);
+            }
+            label.animate().alpha(hasFocus ? 1f : 0f).setDuration(180).start();
+        });
         // Short OK opens the app; long OK opens the action menu.
         art.setOnClickListener(v -> launch(app.pkg));
         art.setLongClickable(true);

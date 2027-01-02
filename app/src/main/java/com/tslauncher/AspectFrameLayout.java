@@ -20,7 +20,7 @@ final class AspectFrameLayout extends FrameLayout {
     protected void onMeasure(int widthSpec, int heightSpec) {
         int w = MeasureSpec.getSize(widthSpec);
         super.onMeasure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(w * 9 / 16, MeasureSpec.EXACTLY));
+                MeasureSpec.makeMeasureSpec(w / 2, MeasureSpec.EXACTLY));
     }
 
     @Override

@@ -389,7 +389,7 @@ public class SettingsActivity extends Activity {
 
         // App tile size, same as the reference launcher.
         content.addView(sectionLabel("Размер плиток"));
-        addLevelOptions(prefs.getTileStyle(), new String[]{"Широкие 180×101", "Квадратные 128×128"}, level -> {
+        addLevelOptions(prefs.getTileStyle(), new String[]{"Широкие 180×90", "Квадратные 128×128"}, level -> {
             prefs.setTileStyle(level);
             build();
         });

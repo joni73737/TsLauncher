@@ -246,7 +246,7 @@ final class Prefs {
         sp.edit().putInt(KEY_ICON_STYLE, style).commit();
     }
 
-    /** App tile size, matched to the reference launcher: 0 wide 180x101 dp, 1 square 128x128 dp. */
+    /** App tile size, matched to the reference launcher: 0 wide 180x90 dp, 1 square 128x128 dp. */
     static final int TILES_WIDE = 0;
     static final int TILES_SQUARE = 1;
     private static final String KEY_TILE_STYLE = "tile_style";
