@@ -72,9 +72,9 @@ jobs:
             TAG="latest-build"
           fi
           printf '{"versionCode": %s, "versionName": "%s", "apk": "https://github.com/%s/releases/download/%s/tslauncher-tv.apk"}\n' \
-            "$GITHUB_RUN_NUMBER" "$NAME" "$GITHUB_REPOSITORY" "$TAG" > update.json
+            "$GITHUB_RUN_NUMBER" "tv $NAME" "$GITHUB_REPOSITORY" "$TAG" > update.json
           printf '{"versionCode": %s, "versionName": "%s", "apk": "https://github.com/%s/releases/download/%s/app-android81-debug.apk"}\n' \
-            "$GITHUB_RUN_NUMBER" "$NAME" "$GITHUB_REPOSITORY" "$TAG" > update-android81.json
+            "$GITHUB_RUN_NUMBER" "android81 $NAME" "$GITHUB_REPOSITORY" "$TAG" > update-android81.json
           echo "TAG=$TAG" >> "$GITHUB_ENV"
 
       - name: Attach APKs to GitHub release (version tags and main)
