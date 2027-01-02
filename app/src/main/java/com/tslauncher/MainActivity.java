@@ -1179,11 +1179,18 @@ public class MainActivity extends Activity {
         tile.setOrientation(LinearLayout.VERTICAL);
         tile.setGravity(Gravity.CENTER_HORIZONTAL);
 
-        int artH = Ui.dp(this, 112 * prefs.iconScale());
+        // The same footprint as an app tile (tileDp wide, 2:1 in the wide style, square otherwise),
+        // so a folder is never bigger than the icons next to it.
+        final boolean wide = prefs.getTileStyle() == Prefs.TILES_WIDE;
+        final int tileW = Ui.dp(this, tileDp());
+        final int spread = Math.max(Ui.dp(this, 3), Math.round(tileW * 0.035f));
+        final int innerW = tileW - 2 * spread;
+        final int innerH = wide ? innerW / 2 : innerW;
+        final int boxH = innerH + 2 * spread;
         FrameLayout art = new FrameLayout(this);
         art.setBackground(theme.surface(this, 24));
         Ui.roundClip(art, Ui.dp(this, 24));
-        int mini = (artH - Ui.dp(this, 16)) / 2 - Ui.dp(this, 8);
+        int mini = (Math.min(innerW, innerH) - Ui.dp(this, 16)) / 2 - Ui.dp(this, 8);
         LinearLayout grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);
         for (int row = 0; row < 2; row++) {
@@ -1201,7 +1208,9 @@ public class MainActivity extends Activity {
         }
         art.addView(grid, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
-        tile.addView(art, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, artH));
+        FrameLayout box = new FrameLayout(this);
+        box.addView(art, new FrameLayout.LayoutParams(innerW, innerH, Gravity.CENTER));
+        tile.addView(box, new LinearLayout.LayoutParams(tileW, boxH));
 
         TextView label = Ui.text(this, folder.name, 15, theme.text, false);
         label.setSingleLine(true);
@@ -1258,7 +1267,7 @@ public class MainActivity extends Activity {
             }
             View tile = createTile(app);
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
-            lp.width = Ui.dp(this, 170);
+            lp.width = Ui.dp(this, tileDp()) + 2 * Ui.dp(this, 8);
             lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
             int m = Ui.dp(this, 8);
             lp.setMargins(m, m, m, m);
@@ -1272,6 +1281,9 @@ public class MainActivity extends Activity {
             panel.addView(Ui.text(this, Lang.t(this, "В папке пока пусто"), 16, theme.textSecondary, false));
         }
         View close = addMenuOption(panel, 0, Lang.t(this, "Закрыть"), null);
+        // The arrows must move freely between the icons and "Закрыть" (the menu's up/down list would trap them
+        // on the one row), so the folder is left to normal focus movement.
+        menuRows.clear();
         (first != null ? first : close).requestFocus();
     }
 
