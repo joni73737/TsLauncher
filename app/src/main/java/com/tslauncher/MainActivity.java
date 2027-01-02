@@ -1099,6 +1099,9 @@ public class MainActivity extends Activity {
         if (menuOverlay != null) {
             rootFrame.removeView(menuOverlay);
             menuOverlay = null;
+            for (int i = 0; i < rootFrame.getChildCount(); i++) {
+                rootFrame.getChildAt(i).setDescendantFocusability(ViewGroup.FOCUS_BEFORE_DESCENDANTS);
+            }
             if (appGrid != null && appGrid.getChildCount() > 0) {
                 appGrid.getChildAt(0).requestFocus();
             }
@@ -1152,6 +1155,10 @@ public class MainActivity extends Activity {
     /** Opens a panel over the launcher, like the action menu. Returns the panel to fill. */
     private LinearLayout openPanel(String title, int widthDp) {
         hideMenu();
+        // While a panel is open, focus must stay inside it: the home grid behind must not take arrow keys.
+        for (int i = 0; i < rootFrame.getChildCount(); i++) {
+            rootFrame.getChildAt(i).setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        }
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         int p = Ui.dp(this, 16);
@@ -1426,6 +1433,8 @@ public class MainActivity extends Activity {
     // ---- Actions ---------------------------------------------------------------------
 
     private void launch(String pkg) {
+        // Close any open folder or menu first, so coming back to the launcher does not reopen it.
+        hideMenu();
         Intent intent = findLaunchIntent(pkg);
         if (intent == null) {
             toast(Lang.t(this, "Это приложение нельзя открыть"));
