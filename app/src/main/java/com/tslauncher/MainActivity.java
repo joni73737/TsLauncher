@@ -1410,16 +1410,41 @@ public class MainActivity extends Activity {
     // ---- Actions ---------------------------------------------------------------------
 
     private void launch(String pkg) {
+        Intent intent = findLaunchIntent(pkg);
+        if (intent == null) {
+            toast(Lang.t(this, "Это приложение нельзя открыть"));
+            return;
+        }
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            startActivity(intent);
+        } catch (ActivityNotFoundException | SecurityException e) {
+            toast(Lang.t(this, "Это приложение нельзя открыть"));
+        }
+    }
+
+    /**
+     * The intent that opens an app. Most apps have a normal launcher entry. Home screens and some system
+     * apps (other launchers, settings on some boxes) have only a HOME or DEFAULT entry, so those are used too.
+     */
+    private Intent findLaunchIntent(String pkg) {
         PackageManager pm = getPackageManager();
         Intent intent = pm.getLeanbackLaunchIntentForPackage(pkg);
         if (intent == null) {
             intent = pm.getLaunchIntentForPackage(pkg);
         }
-        if (intent == null) {
-            toast(Lang.t(this, "Это приложение нельзя открыть"));
-            return;
+        if (intent != null) {
+            return intent;
         }
-        startActivity(intent);
+        for (String category : new String[]{Intent.CATEGORY_HOME, Intent.CATEGORY_DEFAULT}) {
+            Intent query = new Intent(Intent.ACTION_MAIN).addCategory(category).setPackage(pkg);
+            for (ResolveInfo ri : pm.queryIntentActivities(query, 0)) {
+                return new Intent(Intent.ACTION_MAIN)
+                        .addCategory(category)
+                        .setClassName(pkg, ri.activityInfo.name);
+            }
+        }
+        return null;
     }
 
     private void hideApp(String pkg) {
