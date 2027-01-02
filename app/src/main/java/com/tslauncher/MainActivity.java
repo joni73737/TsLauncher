@@ -873,12 +873,22 @@ public class MainActivity extends Activity {
         return prefs.getTileStyle() == Prefs.TILES_WIDE ? 180 : 128;
     }
 
+    /**
+     * Tile width actually used: the chosen width, but never wider than its grid cell, so a row of
+     * columns always fits the screen and the grid stays centred (six columns on a 180 dp tile would not).
+     */
+    private int tileDp() {
+        float density = getResources().getDisplayMetrics().density;
+        int fits = (int) (cellWidth() / density) - 12; // room left for the focused tile to grow
+        return Math.max(64, Math.min(tileWidthDp(), fits));
+    }
+
     private void fillApps() {
         appGrid.removeAllViews();
         for (AppInfo app : visibleApps()) {
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
             // A cell is never narrower than its tile, so the tile keeps its size on small grids.
-            lp.width = Math.max(cellWidth(), Ui.dp(this, tileWidthDp()) + 2 * Ui.dp(this, 20));
+            lp.width = cellWidth();
             lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
             int m = Ui.dp(this, 8);
             lp.setMargins(m, m, m, m);
@@ -975,9 +985,9 @@ public class MainActivity extends Activity {
 
         final IconPack.Entry pack = IconPack.forLabel(app.label);
         final boolean wide = prefs.getTileStyle() == Prefs.TILES_WIDE;
-        final int tileW = Ui.dp(this, tileWidthDp());
+        final int tileW = Ui.dp(this, tileDp());
         // Corners are large, like the Wi-Fi and Bluetooth buttons in the quick bar: 30% of the side.
-        final float radiusDp = (wide ? 90 : tileWidthDp()) * 0.3f;
+        final float radiusDp = (wide ? tileDp() * 0.5f : tileDp()) * 0.3f;
         final int radius = Ui.dp(this, radiusDp);
         int artH;
         View art;
