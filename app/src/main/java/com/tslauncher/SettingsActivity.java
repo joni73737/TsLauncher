@@ -781,6 +781,51 @@ public class SettingsActivity extends Activity {
         infoRow(content, Lang.t(this, "Android: ") + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")");
         infoRow(content, Lang.t(this, "Устройство: ") + Build.MANUFACTURER + " " + Build.MODEL);
         hintLine(content, Lang.t(this, "В отзыве укажите эти данные и что именно не работает."));
+        if (getPackageName().equals("com.tslauncher")) {
+            addOption(content, Lang.t(this, "Проверить обновления"), this::checkForUpdate, null);
+        }
+    }
+
+    /** Asks the release server for a newer build in the background; the result is shown on this page. */
+    private void checkForUpdate() {
+        Toast.makeText(this, Lang.t(this, "Проверяю обновления…"), Toast.LENGTH_SHORT).show();
+        bg.execute(() -> {
+            UpdateChecker.Update found = null;
+            String message;
+            try {
+                found = UpdateChecker.fetchNewer(this);
+                message = found == null
+                        ? Lang.t(this, "У вас последняя версия")
+                        : Lang.t(this, "Доступна версия ") + found.versionName;
+            } catch (Exception e) {
+                message = Lang.t(this, "Не удалось проверить: нет связи с сервером обновлений");
+            }
+            final UpdateChecker.Update update = found;
+            final String text = message;
+            ui.post(() -> {
+                Toast.makeText(this, text, Toast.LENGTH_LONG).show();
+                if (update != null && "about".equals(section)) {
+                    addOption(content, Lang.t(this, "Установить версию ") + update.versionName,
+                            () -> downloadAndInstall(update), null);
+                }
+            });
+        });
+    }
+
+    private void downloadAndInstall(final UpdateChecker.Update update) {
+        Toast.makeText(this, Lang.t(this, "Скачиваю обновление…"), Toast.LENGTH_LONG).show();
+        bg.execute(() -> {
+            File apk = new File(getCacheDir(), "update/tslauncher.apk");
+            try {
+                UpdateChecker.download(update, apk);
+                UpdateChecker.install(this, apk);
+                ui.post(() -> Toast.makeText(this,
+                        Lang.t(this, "Подтвердите установку на экране"), Toast.LENGTH_LONG).show());
+            } catch (Exception e) {
+                ui.post(() -> Toast.makeText(this,
+                        Lang.t(this, "Не удалось скачать обновление"), Toast.LENGTH_LONG).show());
+            }
+        });
     }
 
     private void buildExtras() {
