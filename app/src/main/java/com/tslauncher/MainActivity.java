@@ -1100,7 +1100,9 @@ public class MainActivity extends Activity {
             rootFrame.removeView(menuOverlay);
             menuOverlay = null;
             for (int i = 0; i < rootFrame.getChildCount(); i++) {
-                rootFrame.getChildAt(i).setDescendantFocusability(ViewGroup.FOCUS_BEFORE_DESCENDANTS);
+                if (rootFrame.getChildAt(i) instanceof ViewGroup) {
+                    ((ViewGroup) rootFrame.getChildAt(i)).setDescendantFocusability(ViewGroup.FOCUS_BEFORE_DESCENDANTS);
+            }
             }
             if (appGrid != null && appGrid.getChildCount() > 0) {
                 appGrid.getChildAt(0).requestFocus();
@@ -1157,7 +1159,9 @@ public class MainActivity extends Activity {
         hideMenu();
         // While a panel is open, focus must stay inside it: the home grid behind must not take arrow keys.
         for (int i = 0; i < rootFrame.getChildCount(); i++) {
-            rootFrame.getChildAt(i).setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+            if (rootFrame.getChildAt(i) instanceof ViewGroup) {
+                ((ViewGroup) rootFrame.getChildAt(i)).setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+            }
         }
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
