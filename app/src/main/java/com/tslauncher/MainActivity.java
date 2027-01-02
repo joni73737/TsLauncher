@@ -1433,10 +1433,28 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * App information, drawn by the launcher itself. TV boxes often have no system screen for an app,
-     * so this does not depend on one: it reads the details from the package manager and shows them here.
+     * "App info" from the action menu: opens the system's app details screen. If this box has no such
+     * screen, the same details are shown here, without buttons; OK or Back closes them.
      */
     private void openAppInfo(String pkg) {
+        Intent[] options = {
+                new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg)),
+                new Intent().setClassName("com.android.settings", "com.android.settings.applications.InstalledAppDetails")
+                        .putExtra("package", pkg)
+        };
+        for (Intent option : options) {
+            try {
+                startActivity(option);
+                return;
+            } catch (ActivityNotFoundException | SecurityException e) {
+                // This box has no such screen: try the next way.
+            }
+        }
+        showAppInfoCard(pkg);
+    }
+
+    /** The launcher's own copy of the app details, with no buttons: OK or Back closes it. */
+    private void showAppInfoCard(String pkg) {
         PackageManager pm = getPackageManager();
         final String name;
         final String version;
@@ -1464,22 +1482,17 @@ public class MainActivity extends Activity {
         addInfoLine(panel, "Версия: " + version);
         addInfoLine(panel, "Установлено: " + installed);
         addInfoLine(panel, system ? "Системное приложение" : "Установленное приложение");
-        View first = addMenuOption(panel, R.drawable.ic_delete, Lang.t(this, "Удалить"), () -> uninstall(pkg));
-        addMenuOption(panel, 0, Lang.t(this, "Назад"), () -> {
-            AppInfo app = findApp(pkg);
-            if (app != null) {
-                showMenu(app);
-            }
-        });
 
         FrameLayout overlay = new FrameLayout(this);
         overlay.setBackgroundColor(0xB3000000);
+        overlay.setFocusable(true);
+        overlay.setOnClickListener(v -> hideMenu());
         overlay.addView(panel, new FrameLayout.LayoutParams(
                 Ui.dp(this, 460), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         rootFrame.addView(overlay, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         menuOverlay = overlay;
-        first.requestFocus();
+        overlay.requestFocus();
     }
 
     private void addInfoLine(LinearLayout panel, String text) {
