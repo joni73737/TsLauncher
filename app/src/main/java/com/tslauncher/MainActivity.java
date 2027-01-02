@@ -361,10 +361,10 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             blur.setRenderEffect(RenderEffect.createBlurEffect(14f, 14f, Shader.TileMode.CLAMP));
         }
-        panel.addView(blur, new FrameLayout.LayoutParams(Ui.dp(this, 180), Ui.dp(this, 52)));
+        panel.addView(blur, new FrameLayout.LayoutParams(Ui.dp(this, 124), Ui.dp(this, 42)));
         View tint = new View(this);
         tint.setBackground(frostedPanel());
-        panel.addView(tint, new FrameLayout.LayoutParams(Ui.dp(this, 180), Ui.dp(this, 52)));
+        panel.addView(tint, new FrameLayout.LayoutParams(Ui.dp(this, 124), Ui.dp(this, 42)));
         LinearLayout icons = new LinearLayout(this);
         icons.setOrientation(LinearLayout.HORIZONTAL);
         icons.setGravity(Gravity.CENTER_VERTICAL);
@@ -376,7 +376,7 @@ public class MainActivity extends Activity {
         panel.addView(icons, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL));
         // The panel is a pill: blur and tint are clipped to the rounded shape, not the icons.
-        Ui.roundClip(blur, Ui.dp(this, 26));
+        Ui.roundClip(blur, Ui.dp(this, 21));
         headerBlur = blur;
         headerPanel = panel;
         panel.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> updateBlurs());
@@ -388,28 +388,20 @@ public class MainActivity extends Activity {
     private View quickTile(int iconRes, String description, Runnable action) {
         ImageView icon = new ImageView(this);
         icon.setImageResource(iconRes);
-        int p = Ui.dp(this, 12);
+        int p = Ui.dp(this, 8);
         icon.setPadding(p, p, p, p);
         icon.setContentDescription(description);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44));
         lp.setMargins(Ui.dp(this, 6), 0, 0, 0);
         icon.setLayoutParams(lp);
         icon.setColorFilter(theme.text);
-        // Translucent rounded button; a white border and glow appear when focused.
-        Ui.makeFocusable(icon, this, () -> glassBox(16), 0xFFFFFFFF);
+        // Small translucent rounded button; only a thin white border when focused, no glow.
+        Ui.makeFocusable(icon, this, () -> glassBox(12), 0xFFFFFFFF);
         icon.setOnClickListener(v -> action.run());
-        int spread = Ui.dp(this, 6);
-        FrameLayout frame = new FrameLayout(this);
-        Halo halo = new Halo(this, Ui.dp(this, 16) + spread, spread);
-        frame.addView(halo, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        frame.addView(icon, new FrameLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44), Gravity.CENTER));
-        chainFocus(icon, halo);
-        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
-                Ui.dp(this, 44) + 2 * spread, Ui.dp(this, 44) + 2 * spread);
-        flp.setMargins(Ui.dp(this, 2), 0, 0, 0);
-        frame.setLayoutParams(flp);
-        return frame;
+        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(Ui.dp(this, 34), Ui.dp(this, 34));
+        flp.setMargins(Ui.dp(this, 4), 0, 0, 0);
+        icon.setLayoutParams(flp);
+        return icon;
     }
 
     /**
@@ -454,7 +446,7 @@ public class MainActivity extends Activity {
 
     /** Light frosted-glass panel behind the header icons: translucent theme colour with a light edge. */
     private GradientDrawable frostedPanel() {
-        GradientDrawable g = Ui.box(this, (0x8C << 24) | (theme.card & 0xFFFFFF), 26);
+        GradientDrawable g = Ui.box(this, (0x8C << 24) | (theme.card & 0xFFFFFF), 21);
         g.setStroke(Ui.dp(this, 1), 0x44FFFFFF);
         return g;
     }
@@ -961,8 +953,8 @@ public class MainActivity extends Activity {
 
     /** Translucent glass tile, like the quick bar: a light veil and a faint edge. */
     private android.graphics.drawable.GradientDrawable glassTile(float radiusDp) {
-        android.graphics.drawable.GradientDrawable g = Ui.box(this, 0x4DFFFFFF, radiusDp);
-        g.setStroke(Ui.dp(this, 1), 0x33FFFFFF);
+        android.graphics.drawable.GradientDrawable g = Ui.box(this, 0x33000000, radiusDp);
+        g.setStroke(Ui.dp(this, 1), 0x40FFFFFF);
         return g;
     }
 
@@ -1004,7 +996,7 @@ public class MainActivity extends Activity {
         }
 
         // The icon sits in a frame with room for the white glow around it.
-        final int spread = Ui.dp(this, 12);
+        final int spread = Ui.dp(this, 8);
         FrameLayout frame = new FrameLayout(this);
         Halo halo = new Halo(this, radius + spread, spread);
         frame.addView(halo, new FrameLayout.LayoutParams(
@@ -1012,7 +1004,7 @@ public class MainActivity extends Activity {
         frame.addView(art, new FrameLayout.LayoutParams(tileW, artH, Gravity.CENTER));
         tile.addView(frame, new LinearLayout.LayoutParams(tileW + 2 * spread, artH + 2 * spread));
 
-        TextView label = Ui.text(this, app.label, 14, theme.text, false);
+        TextView label = Ui.text(this, app.label, 14, theme.text, true);
         label.setSingleLine(true);
         label.setEllipsize(TextUtils.TruncateAt.END);
         label.setGravity(Gravity.CENTER);

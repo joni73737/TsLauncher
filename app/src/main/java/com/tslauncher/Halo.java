@@ -11,7 +11,7 @@ import android.view.View;
  * on the theme or on elevation shadows, so it shows on every icon, whatever its background.
  */
 final class Halo extends View {
-    private static final int[] ALPHAS = {0x22, 0x40, 0x66, 0xA0};
+    private static final int[] ALPHAS = {0x10, 0x1C, 0x30, 0x55};
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
