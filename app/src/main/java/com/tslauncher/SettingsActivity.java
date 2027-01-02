@@ -781,7 +781,7 @@ public class SettingsActivity extends Activity {
         infoRow(content, Lang.t(this, "Android: ") + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")");
         infoRow(content, Lang.t(this, "Устройство: ") + Build.MANUFACTURER + " " + Build.MODEL);
         hintLine(content, Lang.t(this, "В отзыве укажите эти данные и что именно не работает."));
-        if (getPackageName().equals("com.tslauncher")) {
+        if (getPackageName().equals("com.tslauncher") || getPackageName().equals("com.tslauncher.android81")) {
             addOption(content, Lang.t(this, "Проверить обновления"), this::checkForUpdate, null);
         }
     }

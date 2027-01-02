@@ -26,11 +26,19 @@ import java.net.URL;
  */
 final class UpdateChecker {
     /**
-     * A rolling release that CI rewrites on every push to main (see .github/workflows/build.yml).
-     * It is a fixed address, so it does not depend on which release is "latest".
+     * Rolling releases that CI rewrites on every push to main (see .github/workflows/build.yml).
+     * Fixed addresses, so they do not depend on which release is "latest". One per app build:
+     * the TV build and the Android 8.1 build (package com.tslauncher.android81) each get their own APK.
      */
-    static final String MANIFEST_URL =
+    static final String MANIFEST_URL_TV =
             "https://github.com/joni73737/TsLauncher/releases/download/latest-build/update.json";
+    static final String MANIFEST_URL_ANDROID81 =
+            "https://github.com/joni73737/TsLauncher/releases/download/latest-build/update-android81.json";
+
+    /** The manifest that matches the app currently running. */
+    static String manifestUrl(Context c) {
+        return c.getPackageName().endsWith(".android81") ? MANIFEST_URL_ANDROID81 : MANIFEST_URL_TV;
+    }
 
     /** A newer build: its version code, its name, and where its APK is. */
     static final class Update {
@@ -50,7 +58,7 @@ final class UpdateChecker {
 
     /** Reads the manifest and returns the build if it is newer than the installed one, otherwise null. */
     static Update fetchNewer(Context c) throws Exception {
-        JSONObject o = new JSONObject(readText(MANIFEST_URL));
+        JSONObject o = new JSONObject(readText(manifestUrl(c)));
         Update u = new Update(o.getInt("versionCode"), o.optString("versionName", "?"), o.getString("apk"));
         PackageInfo installed = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
         return u.versionCode > installed.versionCode ? u : null;
