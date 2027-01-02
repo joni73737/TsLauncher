@@ -388,27 +388,25 @@ public class MainActivity extends Activity {
     private View quickTile(int iconRes, String description, Runnable action) {
         ImageView icon = new ImageView(this);
         icon.setImageResource(iconRes);
-        int p = Ui.dp(this, 8);
+        int p = Ui.dp(this, 6);
         icon.setPadding(p, p, p, p);
         icon.setContentDescription(description);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44));
-        lp.setMargins(Ui.dp(this, 6), 0, 0, 0);
-        icon.setLayoutParams(lp);
         icon.setColorFilter(theme.text);
         // Bare icon on the panel's backdrop: no plate and no square. When focused, a soft white light
         // shines around the icon itself.
         icon.setBackgroundColor(0x00000000);
         icon.setFocusable(true);
         icon.setOnClickListener(v -> action.run());
-        int spread = Ui.dp(this, 5);
+        int spread = Ui.dp(this, 4);
         FrameLayout frame = new FrameLayout(this);
-        Halo halo = new Halo(this, Ui.dp(this, 12) + spread, spread);
+        Halo halo = new Halo(this, Ui.dp(this, 10) + spread, spread);
         frame.addView(halo, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        frame.addView(icon, new FrameLayout.LayoutParams(Ui.dp(this, 34), Ui.dp(this, 34), Gravity.CENTER));
+        frame.addView(icon, new FrameLayout.LayoutParams(Ui.dp(this, 28), Ui.dp(this, 28), Gravity.CENTER));
         icon.setOnFocusChangeListener((v, hasFocus) -> halo.setOn(hasFocus));
+        // 28 dp glyph + 4 dp glow on each side = 36 dp, three of them plus padding fit the 124 dp pill.
         LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
-                Ui.dp(this, 34) + 2 * spread, Ui.dp(this, 34) + 2 * spread);
+                Ui.dp(this, 28) + 2 * spread, Ui.dp(this, 28) + 2 * spread);
         flp.setMargins(Ui.dp(this, 2), 0, 0, 0);
         frame.setLayoutParams(flp);
         return frame;
