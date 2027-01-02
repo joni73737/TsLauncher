@@ -1440,7 +1440,7 @@ public class MainActivity extends Activity {
                 new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg)),
                 new Intent().setClassName("com.android.settings", "com.android.settings.applications.InstalledAppDetails")
                         .putExtra("package", pkg),
-                new Intent(Settings.ACTION_MANAGE_APPLICATIONS)
+                new Intent(Settings.ACTION_APPLICATION_SETTINGS)
         };
         for (Intent option : options) {
             try {
