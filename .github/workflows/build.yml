@@ -56,17 +56,33 @@ jobs:
             app/build/outputs/apk/tv/release/*.apk
             app/build/outputs/apk/android81/release/*.apk
 
-      - name: Prepare the update files (version tags only)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Prepare the update files (version tags and main)
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
         run: |
           cp app/build/outputs/apk/tv/debug/*.apk tslauncher-tv.apk
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            NAME="$GITHUB_REF_NAME"
+          else
+            NAME="build $GITHUB_RUN_NUMBER (${GITHUB_SHA:0:7})"
+          fi
+          # Main builds go to the fixed "latest-build" release; tags keep their own release.
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            TAG="$GITHUB_REF_NAME"
+          else
+            TAG="latest-build"
+          fi
           printf '{"versionCode": %s, "versionName": "%s", "apk": "https://github.com/%s/releases/download/%s/tslauncher-tv.apk"}\n' \
-            "$GITHUB_RUN_NUMBER" "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" > update.json
+            "$GITHUB_RUN_NUMBER" "$NAME" "$GITHUB_REPOSITORY" "$TAG" > update.json
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
 
-      - name: Attach APKs to GitHub release (version tags only)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Attach APKs to GitHub release (version tags and main)
+        if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.TAG }}
+          name: ${{ env.TAG == 'latest-build' && 'Latest build from main' || env.TAG }}
+          prerelease: ${{ env.TAG == 'latest-build' }}
+          body: ${{ env.TAG == 'latest-build' && 'Rolling build, rewritten on every push to main. The launcher updates itself from this release.' || '' }}
           files: |
             app/build/outputs/apk/tv/debug/*.apk
             app/build/outputs/apk/android81/debug/*.apk

@@ -25,9 +25,12 @@ import java.net.URL;
  * The new APK must be signed with the same key as the installed one, or Android refuses it.
  */
 final class UpdateChecker {
-    /** Always points at the newest release. */
+    /**
+     * A rolling release that CI rewrites on every push to main (see .github/workflows/build.yml).
+     * It is a fixed address, so it does not depend on which release is "latest".
+     */
     static final String MANIFEST_URL =
-            "https://github.com/joni73737/TsLauncher/releases/latest/download/update.json";
+            "https://github.com/joni73737/TsLauncher/releases/download/latest-build/update.json";
 
     /** A newer build: its version code, its name, and where its APK is. */
     static final class Update {
