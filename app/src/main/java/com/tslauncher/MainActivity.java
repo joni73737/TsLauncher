@@ -1441,7 +1441,15 @@ public class MainActivity extends Activity {
         } catch (PackageManager.NameNotFoundException e) {
             return;
         }
-        startSafely(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + pkg)));
+        // Most TV boxes have no uninstall dialog for ACTION_DELETE, so the tap did nothing there.
+        // Use it when the box has a handler; otherwise open the app's info screen, which has "Uninstall".
+        Intent del = new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + pkg));
+        if (del.resolveActivity(getPackageManager()) != null) {
+            startSafely(del);
+        } else {
+            toast(Lang.t(this, "Нажмите «Удалить» в информации о приложении"));
+            startSafely(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg)));
+        }
     }
 
     private void openSettings(String action) {
