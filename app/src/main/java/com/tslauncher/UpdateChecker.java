@@ -53,17 +53,28 @@ final class UpdateChecker {
         return u.versionCode > installed.versionCode ? u : null;
     }
 
-    static void download(Update update, File dest) throws IOException {
+    /** Told how many bytes have arrived out of the total (-1 when the server does not say). */
+    interface Progress {
+        void onProgress(long done, long total);
+    }
+
+    static void download(Update update, File dest, Progress progress) throws IOException {
         File dir = dest.getParentFile();
         if (dir != null) {
             dir.mkdirs();
         }
         HttpURLConnection conn = open(update.apkUrl);
+        long total = conn.getContentLength();
+        long done = 0;
         try (InputStream in = conn.getInputStream(); OutputStream out = new FileOutputStream(dest)) {
             byte[] buf = new byte[65536];
             int n;
             while ((n = in.read(buf)) > 0) {
                 out.write(buf, 0, n);
+                done += n;
+                if (progress != null) {
+                    progress.onProgress(done, total);
+                }
             }
         } finally {
             conn.disconnect();

@@ -812,18 +812,34 @@ public class SettingsActivity extends Activity {
         });
     }
 
+    /** Downloads the update with a live percentage on this page, then hands it to the installer. */
     private void downloadAndInstall(final UpdateChecker.Update update) {
-        Toast.makeText(this, Lang.t(this, "Скачиваю обновление…"), Toast.LENGTH_LONG).show();
+        final TextView status = Ui.text(this, Lang.t(this, "Скачиваю обновление… ") + "0%", 18, theme.text, false);
+        int p = Ui.dp(this, 18);
+        status.setPadding(p, p, p, p);
+        status.setBackground(theme.surface(this, 14));
+        status.setLayoutParams(matchWrap());
+        content.addView(status);
+        final String downloading = Lang.t(this, "Скачиваю обновление… ");
         bg.execute(() -> {
             File apk = new File(getCacheDir(), "update/tslauncher.apk");
+            final int[] shown = {-1};
             try {
-                UpdateChecker.download(update, apk);
+                UpdateChecker.download(update, apk, (done, total) -> {
+                    if (total <= 0) {
+                        return;
+                    }
+                    int pct = (int) (done * 100 / total);
+                    if (pct != shown[0]) {
+                        shown[0] = pct;
+                        ui.post(() -> status.setText(downloading + pct + "%"));
+                    }
+                });
+                ui.post(() -> status.setText(Lang.t(this, "Устанавливаю…")));
                 UpdateChecker.install(this, apk);
-                ui.post(() -> Toast.makeText(this,
-                        Lang.t(this, "Подтвердите установку на экране"), Toast.LENGTH_LONG).show());
+                ui.post(() -> status.setText(Lang.t(this, "Подтвердите установку на экране")));
             } catch (Exception e) {
-                ui.post(() -> Toast.makeText(this,
-                        Lang.t(this, "Не удалось скачать обновление"), Toast.LENGTH_LONG).show());
+                ui.post(() -> status.setText(Lang.t(this, "Не удалось скачать обновление")));
             }
         });
     }

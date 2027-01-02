@@ -132,7 +132,8 @@ final class WeatherClient {
         if (code <= 2) return R.drawable.ic_wx_partly;
         if (code == 3) return R.drawable.ic_wx_cloud;
         if (code == 45 || code == 48) return R.drawable.ic_wx_fog;
-        if (code >= 51 && code <= 67) return R.drawable.ic_wx_rain;
+        if (code >= 51 && code <= 57) return R.drawable.ic_wx_drizzle;
+        if (code >= 61 && code <= 67) return R.drawable.ic_wx_rain;
         if (code >= 71 && code <= 77) return R.drawable.ic_wx_snow;
         if (code >= 80 && code <= 82) return R.drawable.ic_wx_rain;
         if (code >= 85 && code <= 86) return R.drawable.ic_wx_snow;
