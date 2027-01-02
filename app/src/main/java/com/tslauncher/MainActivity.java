@@ -395,8 +395,10 @@ public class MainActivity extends Activity {
         lp.setMargins(Ui.dp(this, 6), 0, 0, 0);
         icon.setLayoutParams(lp);
         icon.setColorFilter(theme.text);
-        // Small translucent rounded button; only a thin white border when focused, no glow.
-        Ui.makeFocusable(icon, this, () -> glassBox(12), 0xFFFFFFFF);
+        // Bare icon on the panel's backdrop: no plate and no border; when focused a square light patch shows.
+        icon.setBackgroundColor(0x00000000);
+        icon.setFocusable(true);
+        icon.setOnFocusChangeListener((v, hasFocus) -> v.setBackgroundColor(hasFocus ? 0x33FFFFFF : 0x00000000));
         icon.setOnClickListener(v -> action.run());
         LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(Ui.dp(this, 34), Ui.dp(this, 34));
         flp.setMargins(Ui.dp(this, 4), 0, 0, 0);
@@ -447,7 +449,6 @@ public class MainActivity extends Activity {
     /** Light frosted-glass panel behind the header icons: translucent theme colour with a light edge. */
     private GradientDrawable frostedPanel() {
         GradientDrawable g = Ui.box(this, (0x8C << 24) | (theme.card & 0xFFFFFF), 21);
-        g.setStroke(Ui.dp(this, 1), 0x44FFFFFF);
         return g;
     }
 
