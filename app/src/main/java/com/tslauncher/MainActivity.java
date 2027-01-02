@@ -989,15 +989,19 @@ public class MainActivity extends Activity {
         final IconPack.Entry pack = IconPack.forLabel(app.label);
         final boolean wide = prefs.getTileStyle() == Prefs.TILES_WIDE;
         final int tileW = Ui.dp(this, tileDp());
-        // Corners are large, like the Wi-Fi and Bluetooth buttons in the quick bar: 30% of the side.
-        final float radiusDp = (wide ? tileDp() * 0.5f : tileDp()) * 0.3f;
-        final int radius = Ui.dp(this, radiusDp);
-        int artH;
+        // Every size below is a share of the tile's own width. The glow, the corners and the icon keep their
+        // proportions at any grid (4, 5 or 6 columns) and any interface scale, because the tile does.
+        final int spread = Math.max(Ui.dp(this, 3), Math.round(tileW * 0.035f));
+        final int innerW = tileW - 2 * spread;
+        final int innerH = wide ? innerW / 2 : innerW; // wide 2:1 (180x90), square 1:1
+        final int boxH = innerH + 2 * spread;
+        // Corners: 30% of the icon's shorter side.
+        final int radius = Math.round(Math.min(innerW, innerH) * 0.3f);
+        final float radiusDp = radius / getResources().getDisplayMetrics().density;
         View art;
         if (wide) {
-            // Wide tile: 180x90 dp; a banner fills it, an icon sits in its middle.
+            // Wide tile: a banner fills the 2:1 frame; an icon sits in its middle.
             art = bannerFrame(app, pack, radius);
-            artH = Ui.dp(this, 90);
         } else {
             ImageView iv = new ImageView(this);
             if (pack != null) {
@@ -1011,20 +1015,16 @@ public class MainActivity extends Activity {
             }
             Ui.roundClip(iv, radius);
             art = iv;
-            // Square tile: 128x128 dp.
-            artH = tileW;
         }
 
-        // The icon sits in a frame with room for the white glow around it; the focused app also shows its name.
-        // The glow is drawn inside the tile's own box: the icon is inset by the glow width, so the light
-        // never reaches past the tile into the rows above and below.
-        final int spread = Ui.dp(this, 6);
+        // The icon sits inside a box that holds the glow: the glow is drawn in the ring between the two,
+        // so it stays inside the tile and never reaches into the rows above or below.
         FrameLayout frame = new FrameLayout(this);
-        Halo halo = new Halo(this, radius, spread);
+        Halo halo = new Halo(this, radius + spread, spread);
         frame.addView(halo, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        frame.addView(art, new FrameLayout.LayoutParams(tileW - 2 * spread, artH - 2 * spread, Gravity.CENTER));
-        tile.addView(frame, new LinearLayout.LayoutParams(tileW, artH));
+        frame.addView(art, new FrameLayout.LayoutParams(innerW, innerH, Gravity.CENTER));
+        tile.addView(frame, new LinearLayout.LayoutParams(tileW, boxH));
 
         TextView label = Ui.text(this, app.label, 15, theme.text, false);
         label.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
