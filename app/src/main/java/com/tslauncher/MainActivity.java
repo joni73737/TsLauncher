@@ -892,7 +892,8 @@ public class MainActivity extends Activity {
             lp.width = cellWidth();
             lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
             int m = Ui.dp(this, 8);
-            lp.setMargins(m, m, m, m);
+            int v = Ui.dp(this, 16); // more room above and below, so the focused glow stays in its own row
+            lp.setMargins(m, v, m, v);
             View tile = createTile(app);
             if (app.pkg.equals(movingPkg)) {
                 tile.setAlpha(0.5f);
@@ -1014,7 +1015,7 @@ public class MainActivity extends Activity {
         }
 
         // The icon sits in a frame with room for the white glow around it; the focused app also shows its name.
-        final int spread = Ui.dp(this, 8);
+        final int spread = Ui.dp(this, 6);
         FrameLayout frame = new FrameLayout(this);
         Halo halo = new Halo(this, radius + spread, spread);
         frame.addView(halo, new FrameLayout.LayoutParams(
