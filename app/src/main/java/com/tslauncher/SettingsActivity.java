@@ -56,6 +56,8 @@ public class SettingsActivity extends Activity {
     private final ExecutorService thumbs = Executors.newFixedThreadPool(4);
 
     private Prefs prefs;
+    /** While set, options are added to this grid as square tiles, like the theme cards. */
+    private GridLayout tiles;
     private Theme theme;
     private LinearLayout content;
     private EditText search;
@@ -88,6 +90,7 @@ public class SettingsActivity extends Activity {
     private String section = null;
 
     private void build() {
+        tiles = null;
         theme = Theme.of(prefs.getTheme());
         // The settings page uses the theme's own background, so it matches the launcher. Only a fully
         // transparent theme (no background colour or gradient) falls back to the dark page.
@@ -182,16 +185,17 @@ public class SettingsActivity extends Activity {
 
     /** Left menu: each row opens its section in the card on the right. */
     private void buildNav(LinearLayout nav) {
+        // Sorted by how often each part is used: looks first, then the home screen, then the rest.
         navItem(nav, "theme", "Темы", R.drawable.ic_star);
+        navItem(nav, "display", "Экран и размеры", R.drawable.ic_settings);
         navItem(nav, "widgets", "Виджеты", R.drawable.ic_cleaner);
         navItem(nav, "wallpaper", "Обои", R.drawable.tv_banner);
-        navItem(nav, "display", "Экран и размеры", R.drawable.ic_settings);
         navItem(nav, "cities", "Погода", R.drawable.ic_weather);
-        navItem(nav, "language", "Язык / Language", R.drawable.ic_info);
         navItem(nav, "apps", "Приложения", R.drawable.ic_play);
         navItem(nav, "system", "Системные настройки", R.drawable.ic_wifi);
-        navItem(nav, "about", "О сборке", R.drawable.ic_info);
+        navItem(nav, "language", "Язык / Language", R.drawable.ic_info);
         navItem(nav, "extras", "Дополнительно", R.drawable.ic_move);
+        navItem(nav, "about", "О сборке", R.drawable.ic_info);
         addOption(nav, Lang.t(this, "Закрыть"), this::finish, null);
     }
 
@@ -220,8 +224,10 @@ public class SettingsActivity extends Activity {
 
     private void buildLanguage() {
         String currentLanguage = prefs.getLanguage();
+        beginTiles();
         addOption(content, mark("ru".equals(currentLanguage), "Русский"), () -> setLanguage("ru"), null);
         addOption(content, mark("en".equals(currentLanguage), "English"), () -> setLanguage("en"), null);
+        endTiles();
 
     }
 
@@ -329,6 +335,7 @@ public class SettingsActivity extends Activity {
         hintLine(content, Lang.t(this, "OK — сделать город текущим, долгое нажатие — удалить"));
         List<City> cities = prefs.getCities();
         int currentCity = Math.min(prefs.getCurrentCityIndex(), cities.size() - 1);
+        beginTiles();
         for (int i = 0; i < cities.size(); i++) {
             final int index = i;
             String label = mark(i == currentCity, cities.get(i).name);
@@ -338,6 +345,7 @@ public class SettingsActivity extends Activity {
             }
             addOption(content, label, () -> setCurrentCity(index), onLong);
         }
+        endTiles();
 
         // Add a city
         search = new EditText(this);
@@ -354,7 +362,9 @@ public class SettingsActivity extends Activity {
             return true;
         });
         content.addView(search, matchWrap());
+        beginTiles();
         addOption(content, Lang.t(this, "Найти"), this::startSearch, null);
+        endTiles();
 
         results = new LinearLayout(this);
         results.setOrientation(LinearLayout.VERTICAL);
@@ -364,49 +374,61 @@ public class SettingsActivity extends Activity {
 
     private void buildWidgets() {
         // Widgets on the home screen
+        beginTiles();
         addOption(content, mark(prefs.isWidgetVisible("clock"), Lang.t(this, "Часы")),
                 () -> toggleWidget("clock"), null);
         addOption(content, mark(prefs.isWidgetVisible("weather"), Lang.t(this, "Погода")),
                 () -> toggleWidget("weather"), null);
         addOption(content, mark(prefs.isWidgetVisible("cleaner"), Lang.t(this, "Очистка и ускорение")),
                 () -> toggleWidget("cleaner"), null);
+        endTiles();
 
         // Clock style: digital, or the analog watch face.
         content.addView(sectionLabel("Стиль часов"));
+        beginTiles();
         addLevelOptions(prefs.getClockStyle(), new String[]{"Цифровые", "Аналоговые"}, level -> {
             prefs.setClockStyle(level);
             build();
         });
+        endTiles();
     }
 
     private void buildDisplay() {
         // Interface scale: changes every size; the launcher restarts to apply it.
         content.addView(sectionLabel("Масштаб интерфейса"));
+        beginTiles();
         addLevelOptions(prefs.getUiScale(), new String[]{"Маленький", "Обычный", "Большой"}, level -> {
             prefs.setUiScale(level);
             recreate();
         });
+        endTiles();
 
         // App tile size, same as the reference launcher.
         content.addView(sectionLabel("Размер плиток"));
+        beginTiles();
         addLevelOptions(prefs.getTileStyle(), new String[]{"Широкие 180×90", "Квадратные 128×128"}, level -> {
             prefs.setTileStyle(level);
             build();
         });
+        endTiles();
 
         // Grid of apps
         content.addView(sectionLabel("Сетка приложений"));
         int cols = prefs.getGrid();
+        beginTiles();
         addOption(content, mark(cols == 4, Lang.t(this, "4 в ряд")), () -> setGrid(4), null);
         addOption(content, mark(cols == 5, Lang.t(this, "5 в ряд")), () -> setGrid(5), null);
         addOption(content, mark(cols == 6, Lang.t(this, "6 в ряд")), () -> setGrid(6), null);
+        endTiles();
 
         // Home widget size
         content.addView(sectionLabel("Размер виджетов"));
+        beginTiles();
         addLevelOptions(prefs.getWidgetSize(), new String[]{"Маленькие", "Обычные", "Большие"}, level -> {
             prefs.setWidgetSize(level);
             build();
         });
+        endTiles();
     }
 
     private TextView sectionLabel(String text) {
@@ -525,11 +547,13 @@ public class SettingsActivity extends Activity {
         }
 
         content.addView(sectionLabel("Другое"));
+        beginTiles();
         addOption(content, mark("theme".equals(wp), Lang.t(this, "Из темы")), () -> setWallpaper("theme"), null);
         addOption(content, mark("grad0".equals(wp), Lang.t(this, "Градиент 1")), () -> setWallpaper("grad0"), null);
         addOption(content, mark("grad1".equals(wp), Lang.t(this, "Градиент 2")), () -> setWallpaper("grad1"), null);
         addOption(content, mark("grad2".equals(wp), Lang.t(this, "Градиент 3")), () -> setWallpaper("grad2"), null);
         addOption(content, mark("custom".equals(wp), Lang.t(this, "Своё изображение")), this::pickImage, null);
+        endTiles();
     }
 
     private View wallpaperChip(final int index) {
@@ -686,12 +710,14 @@ public class SettingsActivity extends Activity {
         java.util.Collections.sort(found,
                 (a, b) -> a.loadLabel(pm).toString().compareToIgnoreCase(b.loadLabel(pm).toString()));
         List<String> hidden = prefs.getHidden();
+        beginTiles();
         for (ResolveInfo ri : found) {
             final String pkg = ri.activityInfo.packageName;
             boolean system = (ri.activityInfo.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
             String label = ri.loadLabel(pm).toString() + (system ? "  ·  системное" : "");
             addOption(content, mark(!hidden.contains(pkg), label), () -> toggleHidden(pkg), null);
         }
+        endTiles();
     }
 
     private void toggleHidden(String pkg) {
@@ -721,10 +747,12 @@ public class SettingsActivity extends Activity {
                 {Settings.ACTION_APPLICATION_SETTINGS, "Приложения системы"},
                 {Settings.ACTION_DEVICE_INFO_SETTINGS, "О устройстве"},
         };
+        beginTiles();
         for (String[] screen : screens) {
             final Intent intent = new Intent(screen[0]);
             addOption(content, Lang.t(this, screen[1]), () -> openSystemScreen(intent), null);
         }
+        endTiles();
     }
 
     private void openSystemScreen(Intent intent) {
@@ -756,8 +784,10 @@ public class SettingsActivity extends Activity {
     }
 
     private void buildExtras() {
+        beginTiles();
         addOption(content, Lang.t(this, "Экспортировать резервную копию настроек"), this::exportBackup, null);
         addOption(content, Lang.t(this, "Восстановить настройки из копии"), this::restoreBackup, null);
+        endTiles();
         hintLine(content, Lang.t(this, "Резервная копия сохраняет тему, обои, города и порядок приложений."));
         hintLine(content, Lang.t(this, "Файл копии: ") + backupFile().getAbsolutePath());
 
@@ -767,9 +797,11 @@ public class SettingsActivity extends Activity {
         // Hidden apps
         List<String> hidden = prefs.getHidden();
         if (!hidden.isEmpty()) {
+            beginTiles();
             for (String pkg : hidden) {
                 addOption(content, Lang.t(this, "Вернуть: ") + labelOf(pkg), () -> unhide(pkg), null);
             }
+            endTiles();
         }
 
     }
@@ -824,7 +856,61 @@ public class SettingsActivity extends Activity {
         return (selected ? "✓  " : "") + label;
     }
 
+    /** Starts a group of options drawn as square tiles, three to a row, like the theme cards. */
+    private void beginTiles() {
+        tiles = new GridLayout(this);
+        tiles.setColumnCount(3);
+        content.addView(tiles, matchWrap());
+    }
+
+    private void endTiles() {
+        tiles = null;
+    }
+
+    /** Side of one square tile: a third of the card's width, less its margins. */
+    private int tileSide() {
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        int cardArea = dm.widthPixels - Ui.dp(this, 96 + 24) - navWidth() - Ui.dp(this, 64);
+        return cardArea / 3 - Ui.dp(this, 24);
+    }
+
+    private void addTile(String label, Runnable onClick, Runnable onLong) {
+        final boolean selected = label.startsWith("✓");
+        int side = tileSide();
+        TextView t = Ui.text(this, label, 18, theme.text, selected);
+        t.setGravity(Gravity.CENTER);
+        t.setMaxLines(3);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        int p = Ui.dp(this, 12);
+        t.setPadding(p, p, p, p);
+        Ui.makeFocusable(t, this, () -> {
+            android.graphics.drawable.GradientDrawable g = theme.surface(this, 20);
+            if (selected) {
+                g.setStroke(Ui.dp(this, 3), theme.accent);
+            }
+            return g;
+        }, theme.accent);
+        t.setOnClickListener(v -> onClick.run());
+        if (onLong != null) {
+            t.setLongClickable(true);
+            t.setOnLongClickListener(v -> {
+                onLong.run();
+                return true;
+            });
+        }
+        GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+        lp.width = side;
+        lp.height = side;
+        int m = Ui.dp(this, 10);
+        lp.setMargins(m, m, m, m);
+        tiles.addView(t, lp);
+    }
+
     private void addOption(LinearLayout parent, String label, Runnable onClick, Runnable onLong) {
+        if (tiles != null) {
+            addTile(label, onClick, onLong);
+            return;
+        }
         TextView t = Ui.text(this, label, 18, theme.text, false);
         int p = Ui.dp(this, 18);
         t.setPadding(p, p, p, p);
