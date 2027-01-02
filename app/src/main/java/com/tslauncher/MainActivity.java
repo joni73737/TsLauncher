@@ -14,6 +14,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
@@ -1432,25 +1433,59 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Opens the app's info screen (where Uninstall is). TV boxes differ: some lack the standard action,
-     * so the screen is tried several ways in turn, and the app list is the last resort.
+     * App information, drawn by the launcher itself. TV boxes often have no system screen for an app,
+     * so this does not depend on one: it reads the details from the package manager and shows them here.
      */
     private void openAppInfo(String pkg) {
-        Intent[] options = {
-                new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg)),
-                new Intent().setClassName("com.android.settings", "com.android.settings.applications.InstalledAppDetails")
-                        .putExtra("package", pkg),
-                new Intent(Settings.ACTION_APPLICATION_SETTINGS)
-        };
-        for (Intent option : options) {
-            try {
-                startActivity(option);
-                return;
-            } catch (ActivityNotFoundException | SecurityException e) {
-                // Not on this box: try the next way.
-            }
+        PackageManager pm = getPackageManager();
+        final String name;
+        final String version;
+        final String installed;
+        final boolean system;
+        try {
+            ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
+            PackageInfo pi = pm.getPackageInfo(pkg, 0);
+            name = pm.getApplicationLabel(ai).toString();
+            version = pi.versionName + " (" + pi.versionCode + ")";
+            installed = java.text.DateFormat.getDateInstance().format(new java.util.Date(pi.firstInstallTime));
+            system = (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
+        } catch (PackageManager.NameNotFoundException e) {
+            return;
         }
-        toast(Lang.t(this, "Этот раздел недоступен на вашей приставке"));
+        hideMenu();
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        int p = Ui.dp(this, 16);
+        panel.setPadding(p, p, p, p);
+        panel.setBackground(Ui.box(this, panelColor(), 20));
+
+        panel.addView(Ui.text(this, name, 20, theme.text, true));
+        addInfoLine(panel, "Пакет: " + pkg);
+        addInfoLine(panel, "Версия: " + version);
+        addInfoLine(panel, "Установлено: " + installed);
+        addInfoLine(panel, system ? "Системное приложение" : "Установленное приложение");
+        View first = addMenuOption(panel, R.drawable.ic_delete, Lang.t(this, "Удалить"), () -> uninstall(pkg));
+        addMenuOption(panel, 0, Lang.t(this, "Назад"), () -> {
+            AppInfo app = findApp(pkg);
+            if (app != null) {
+                showMenu(app);
+            }
+        });
+
+        FrameLayout overlay = new FrameLayout(this);
+        overlay.setBackgroundColor(0xB3000000);
+        overlay.addView(panel, new FrameLayout.LayoutParams(
+                Ui.dp(this, 460), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        rootFrame.addView(overlay, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        menuOverlay = overlay;
+        first.requestFocus();
+    }
+
+    private void addInfoLine(LinearLayout panel, String text) {
+        TextView t = Ui.text(this, text, 16, theme.textSecondary, false);
+        t.setPadding(0, Ui.dp(this, 6), 0, 0);
+        panel.addView(t);
     }
 
     private void uninstall(String pkg) {
@@ -1463,14 +1498,12 @@ public class MainActivity extends Activity {
         } catch (PackageManager.NameNotFoundException e) {
             return;
         }
-        // Most TV boxes have no uninstall dialog for ACTION_DELETE, so the tap did nothing there.
-        // Use it when the box has a handler; otherwise open the app's info screen, which has "Uninstall".
+        // Most TV boxes have no uninstall dialog for ACTION_DELETE; when there is none, say so plainly.
         Intent del = new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + pkg));
         if (del.resolveActivity(getPackageManager()) != null) {
             startSafely(del);
         } else {
-            toast(Lang.t(this, "Нажмите «Удалить» в информации о приложении"));
-            openAppInfo(pkg);
+            toast(Lang.t(this, "Удаление на этой приставке недоступно. Скройте приложение или удалите его в настройках приставки."));
         }
     }
 
