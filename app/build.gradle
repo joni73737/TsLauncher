@@ -16,6 +16,17 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        // The release key is never stored in the repo. CI passes it in from GitHub secrets (see
+        // docs/RELEASE_SIGNING.md); without those secrets the release build falls back to the debug key.
+        release {
+            def ks = System.getenv("RELEASE_KEYSTORE")
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv("RELEASE_STORE_PASSWORD")
+                keyAlias System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword System.getenv("RELEASE_KEY_PASSWORD")
+            }
+        }
     }
 
     defaultConfig {
@@ -50,6 +61,7 @@ android {
         }
         release {
             minifyEnabled false
+            signingConfig System.getenv("RELEASE_KEYSTORE") ? signingConfigs.release : signingConfigs.debug
         }
     }
 
