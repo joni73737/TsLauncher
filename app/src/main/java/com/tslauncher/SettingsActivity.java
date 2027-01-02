@@ -786,6 +786,9 @@ public class SettingsActivity extends Activity {
         }
     }
 
+    /** The "install this version" rows added by the last check, so a new check replaces them instead of stacking. */
+    private final java.util.List<android.view.View> updateRows = new java.util.ArrayList<>();
+
     /** Asks the release server for a newer build in the background; the result is shown on this page. */
     private void checkForUpdate() {
         Toast.makeText(this, Lang.t(this, "Проверяю обновления…"), Toast.LENGTH_SHORT).show();
@@ -804,9 +807,17 @@ public class SettingsActivity extends Activity {
             final String text = message;
             ui.post(() -> {
                 Toast.makeText(this, text, Toast.LENGTH_LONG).show();
+                for (android.view.View old : updateRows) {
+                    content.removeView(old);
+                }
+                updateRows.clear();
                 if (update != null && "about".equals(section)) {
+                    int before = content.getChildCount();
                     addOption(content, Lang.t(this, "Установить версию ") + update.versionName,
                             () -> downloadAndInstall(update), null);
+                    for (int i = before; i < content.getChildCount(); i++) {
+                        updateRows.add(content.getChildAt(i));
+                    }
                 }
             });
         });
