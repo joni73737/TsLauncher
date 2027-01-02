@@ -1012,10 +1012,14 @@ public class MainActivity extends Activity {
             artH = tileW;
         }
 
-        // The icon itself has no glow or border; the focused app grows and shows its name.
+        // The icon sits in a frame with room for the white glow around it; the focused app also shows its name.
+        final int spread = Ui.dp(this, 8);
         FrameLayout frame = new FrameLayout(this);
+        Halo halo = new Halo(this, radius + spread, spread);
+        frame.addView(halo, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         frame.addView(art, new FrameLayout.LayoutParams(tileW, artH, Gravity.CENTER));
-        tile.addView(frame, new LinearLayout.LayoutParams(tileW, artH));
+        tile.addView(frame, new LinearLayout.LayoutParams(tileW + 2 * spread, artH + 2 * spread));
 
         TextView label = Ui.text(this, app.label, 15, theme.text, false);
         label.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
@@ -1038,6 +1042,7 @@ public class MainActivity extends Activity {
             if (base != null) {
                 base.onFocusChange(view, hasFocus);
             }
+            halo.setOn(hasFocus);
             label.animate().alpha(hasFocus ? 1f : 0f).setDuration(180).start();
         });
         // Short OK opens the app; long OK opens the action menu.
