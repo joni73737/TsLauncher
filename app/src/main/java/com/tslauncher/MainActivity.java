@@ -929,6 +929,13 @@ public class MainActivity extends Activity {
         return frame;
     }
 
+    /** Translucent glass tile, like the quick bar: a light veil and a faint edge. */
+    private android.graphics.drawable.GradientDrawable glassTile(float radiusDp) {
+        android.graphics.drawable.GradientDrawable g = Ui.box(this, 0x4DFFFFFF, radiusDp);
+        g.setStroke(Ui.dp(this, 1), 0x33FFFFFF);
+        return g;
+    }
+
     private View createTile(AppInfo app) {
         if (app.pkg.startsWith(FOLDER_PREFIX)) {
             return createFolderTile(app);
@@ -938,9 +945,11 @@ public class MainActivity extends Activity {
         tile.setGravity(Gravity.CENTER_HORIZONTAL);
 
         final IconPack.Entry pack = IconPack.forLabel(app.label);
-        final int radius = Ui.dp(this, 24);
         final boolean wide = prefs.getTileStyle() == Prefs.TILES_WIDE;
         final int tileW = Ui.dp(this, tileWidthDp());
+        // Corners are large, like the Wi-Fi and Bluetooth buttons in the quick bar: 30% of the side.
+        final float radiusDp = (wide ? 101 : tileWidthDp()) * 0.3f;
+        final int radius = Ui.dp(this, radiusDp);
         View art;
         if (wide) {
             // Wide tile: 180x101 dp, the 16:9 frame; a banner fills it, an icon sits in its middle.
@@ -951,11 +960,11 @@ public class MainActivity extends Activity {
             if (pack != null) {
                 iv.setImageResource(pack.glyph);
                 iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                iv.setBackground(Ui.box(this, pack.color, 24));
+                iv.setBackground(Ui.box(this, pack.color, radiusDp));
             } else {
                 iv.setImageDrawable(app.icon);
                 iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                iv.setBackground(theme.surface(this, 24));
+                iv.setBackground(glassTile(radiusDp));
             }
             Ui.roundClip(iv, radius);
             art = iv;
@@ -972,10 +981,10 @@ public class MainActivity extends Activity {
         lp.topMargin = Ui.dp(this, 10);
         tile.addView(label, lp);
 
-        // The focused app grows slightly (the whole tile, label included) and gets the accent border.
+        // The focused app grows, gets a white border and a white glow (the whole tile, label included).
         Ui.makeFocusable(art, this,
-                () -> pack != null ? Ui.box(this, pack.color, 24) : theme.surface(this, 24),
-                theme.accent, tile);
+                () -> pack != null ? Ui.box(this, pack.color, radiusDp) : glassTile(radiusDp),
+                0xFFFFFFFF, tile);
         // Short OK opens the app; long OK opens the action menu.
         art.setOnClickListener(v -> launch(app.pkg));
         art.setLongClickable(true);
