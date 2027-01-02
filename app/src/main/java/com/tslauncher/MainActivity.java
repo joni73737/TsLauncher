@@ -1015,13 +1015,15 @@ public class MainActivity extends Activity {
         }
 
         // The icon sits in a frame with room for the white glow around it; the focused app also shows its name.
+        // The glow is drawn inside the tile's own box: the icon is inset by the glow width, so the light
+        // never reaches past the tile into the rows above and below.
         final int spread = Ui.dp(this, 6);
         FrameLayout frame = new FrameLayout(this);
-        Halo halo = new Halo(this, radius + spread, spread);
+        Halo halo = new Halo(this, radius, spread);
         frame.addView(halo, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        frame.addView(art, new FrameLayout.LayoutParams(tileW, artH, Gravity.CENTER));
-        tile.addView(frame, new LinearLayout.LayoutParams(tileW + 2 * spread, artH + 2 * spread));
+        frame.addView(art, new FrameLayout.LayoutParams(tileW - 2 * spread, artH - 2 * spread, Gravity.CENTER));
+        tile.addView(frame, new LinearLayout.LayoutParams(tileW, artH));
 
         TextView label = Ui.text(this, app.label, 15, theme.text, false);
         label.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
