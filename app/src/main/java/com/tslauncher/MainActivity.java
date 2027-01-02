@@ -880,7 +880,8 @@ public class MainActivity extends Activity {
      */
     private int tileDp() {
         float density = getResources().getDisplayMetrics().density;
-        int fits = (int) (cellWidth() / density) - 12; // room left for the focused tile to grow
+        // Room left for the focused tile to grow and for its glow, at any interface scale.
+        int fits = (int) (cellWidth() / density) - 24;
         return Math.max(64, Math.min(tileWidthDp(), fits));
     }
 
@@ -892,7 +893,7 @@ public class MainActivity extends Activity {
             lp.width = cellWidth();
             lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
             int m = Ui.dp(this, 8);
-            int v = Ui.dp(this, 16); // more room above and below, so the focused glow stays in its own row
+            int v = Ui.dp(this, 20); // more room above and below, so the focused glow stays in its own row
             lp.setMargins(m, v, m, v);
             View tile = createTile(app);
             if (app.pkg.equals(movingPkg)) {
