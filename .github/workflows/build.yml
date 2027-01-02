@@ -56,6 +56,13 @@ jobs:
             app/build/outputs/apk/tv/release/*.apk
             app/build/outputs/apk/android81/release/*.apk
 
+      - name: Prepare the update files (version tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          cp app/build/outputs/apk/tv/debug/*.apk tslauncher-tv.apk
+          printf '{"versionCode": %s, "versionName": "%s", "apk": "https://github.com/%s/releases/download/%s/tslauncher-tv.apk"}\n' \
+            "$GITHUB_RUN_NUMBER" "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" > update.json
+
       - name: Attach APKs to GitHub release (version tags only)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
@@ -63,3 +70,5 @@ jobs:
           files: |
             app/build/outputs/apk/tv/debug/*.apk
             app/build/outputs/apk/android81/debug/*.apk
+            tslauncher-tv.apk
+            update.json
